@@ -3,7 +3,11 @@ from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEFAULT_SECRET_KEY = "artisanos-bhanudas-kolhapuri-super-secret-key-2026"
-_DEFAULT_DB = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "artisanos.db")).replace("\\", "/")
+_DEFAULT_DB = (
+    "/tmp/artisanos.db"
+    if os.getenv("VERCEL")
+    else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "artisanos.db")).replace("\\", "/")
+)
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(

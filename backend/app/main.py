@@ -155,7 +155,7 @@ async def custom_http_exception_handler(request: Request, exc: StarletteHTTPExce
             return FileResponse(not_found_page, status_code=404)
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
-if os.path.exists(frontend_dir):
+if os.path.exists(frontend_dir) and not os.getenv("VERCEL"):
     app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
 
 if __name__ == "__main__":
