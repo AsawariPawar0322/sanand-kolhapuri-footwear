@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArtisanOS — Bhanudas (Owner Dashboard)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Top Artisan Header -->
+    <header>
+        <div class="brand-wrapper">
+            <div class="brand-icon">👡</div>
+            <div>
+                <p class="brand-title">ArtisanOS</p>
+                <p class="brand-subtitle">Bhanudas's Kolhapuri Chappal Executive Control Center</p>
+            </div>
+        </div>
+        <div class="artisan-badge">
+            <span>Kolhapur Heritage Workshop</span>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- Sidebar Navigation for Owner Bhanudas -->
+        <nav>
+            <a href="dashboard-owner.html" class="active"><span>📊</span> Dashboard</a>
+            <a href="order.html"><span>📦</span> Orders</a>
+            <a href="products.html"><span>👡</span> Products</a>
+            <a href="inventory.html"><span>🧵</span> Inventory</a>
+            <a href="production.html"><span>🔨</span> Production</a>
+            <a href="deliveries.html"><span>🚚</span> Deliveries</a>
+            <a href="customers.html"><span>👥</span> Customers</a>
+            <a href="analytics.html"><span>📈</span> Analytics & AI</a>
+            <a href="javascript:void(0)" onclick="Auth.logout()"
+                style="margin-top: auto; color: #ffa39e;"><span>🚪</span> Logout</a>
+        </nav>
+
+        <!-- Main Dashboard Content -->
+        <main>
+            <div
+                style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <h1>Executive Workshop Dashboard</h1>
+                    <div class="dashboard-intro">
+                        <h2>Namaste, Bhanudas ji 🙏</h2>
+                        <p>Real-time operating summary for your Kolhapuri Chappal workshop. Synchronized across orders,
+                            materials, workbench, and delivery fleet.</p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <a href="order.html" class="btn btn-primary">+ New Order</a>
+                    <a href="production.html" class="btn btn-secondary">Workbench Queue</a>
+                </div>
+            </div>
+
+            <!-- Feedback Alert Banner -->
+            <div id="ownerAlert" class="alert-box" style="display: none;"></div>
+
+            <!-- Metrics Grid (4x2 balanced desktop, 2-col mobile) -->
+            <div class="kpi-grid-owner">
+                <div class="card">
+                    <h3>Today's Orders</h3>
+                    <p class="order-number" id="metricTodayOrders">0</p>
+                    <span class="stat-label">Placed today</span>
+                </div>
+
+                <div class="card">
+                    <h3>Pending Orders</h3>
+                    <p class="order-number text-pending" id="metricPendingOrders">0</p>
+                    <span class="stat-label">Awaiting leather crafting</span>
+                </div>
+
+                <div class="card">
+                    <h3>In Production</h3>
+                    <p class="order-number text-production" id="metricProductionOrders">0</p>
+                    <span class="stat-label">Currently on workbench</span>
+                </div>
+
+                <div class="card">
+                    <h3>Completed Orders</h3>
+                    <p class="order-number text-completed" id="metricCompletedOrders">0</p>
+                    <span class="stat-label">Finished &amp; dispatched</span>
+                </div>
+
+                <div class="card">
+                    <h3>Low Stock Materials</h3>
+                    <p class="order-number text-pending" id="metricLowStock">0</p>
+                    <span class="stat-label"><a href="inventory.html"
+                            style="color: inherit; text-decoration: underline;">Needs restock</a></span>
+                </div>
+
+                <div class="card">
+                    <h3>Active Deliveries</h3>
+                    <p class="order-number" id="metricActiveDeliveries">0</p>
+                    <span class="stat-label">With delivery fleet</span>
+                </div>
+
+                <div class="card kpi-hero" style="background: #0B0B0D; border-color: #0B0B0D; display:flex; flex-direction:column; justify-content:center;">
+                    <h3 style="color: #E25B25;">Gross Revenue</h3>
+                    <p class="order-number" id="metricRevenue" style="color: #FFFFFF; font-size: 40px;">₹0</p>
+                    <span class="stat-label" style="color: #B8B3AA;">Lifetime workshop orders</span>
+                </div>
+            </div>
+
+            <!-- AI / ML Real-Time Intelligence Box -->
+            <div class="ai-card">
+                <div class="ai-header">
+                    <span class="ai-badge">Workshop Intelligence</span>
+                    <span style="font-size: 12.5px; color: var(--text-muted);" id="aiTimestamp">Updated live from
+                        backend data</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                    <div
+                        style="background: #ffffff; padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border-card);">
+                        <h4
+                            style="margin: 0 0 6px 0; color: var(--leather-dark); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase;">
+                            Demand Prediction (7 Days)</h4>
+                        <p style="margin: 0; font-size: 13px; color: var(--text-secondary);" id="aiDemandInsight">
+                            Loading demand forecast...
+                        </p>
+                    </div>
+
+                    <div
+                        style="background: #ffffff; padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border-card);">
+                        <h4
+                            style="margin: 0 0 6px 0; color: var(--leather-dark); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase;">
+                            Inventory Risk Analysis</h4>
+                        <p style="margin: 0; font-size: 13px; color: var(--text-secondary);" id="aiInventoryInsight">
+                            Analyzing hide, sole &amp; thread usage against order queue...
+                        </p>
+                    </div>
+
+                    <div
+                        style="background: #ffffff; padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border-card);">
+                        <h4
+                            style="margin: 0 0 6px 0; color: var(--leather-dark); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase;">
+                            Recommended Workbench Priority</h4>
+                        <p style="margin: 0; font-size: 13px; color: var(--text-secondary);" id="aiProductionInsight">
+                            Optimizing production queue by lead times...
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Interactive AI Business Assistant Bar -->
+                <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+                    <div class="ai-ask-row">
+                        <input type="text" id="aiAssistantInput"
+                            placeholder="Ask about your workshop: e.g. 'How many orders are pending?' or 'Which material is low?'"
+                            style="flex: 1;" onkeypress="if(event.key === 'Enter') askAssistant()">
+                        <button type="button" class="btn btn-dark" onclick="askAssistant()">
+                            Ask Assistant
+                        </button>
+                    </div>
+                    <div id="aiAssistantResponse"
+                        style="margin-top: 10px; font-size: 13.5px; color: var(--leather-dark); font-weight: 500; display: none;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Incoming Customer Orders Awaiting Bhanudas Review -->
+            <div class="incoming-orders-box" id="dashIncomingBox">
+                <div class="incoming-header">
+                    <div>
+                        <h2 style="margin: 0; color: var(--leather-dark); font-size: 24px;">
+                            Incoming Orders Awaiting Review
+                        </h2>
+                        <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-muted);">
+                            Customer orders received online awaiting your decision to Accept & start crafting or Reject.
+                        </p>
+                    </div>
+                    <a href="order.html" class="btn btn-secondary" style="font-size: 13px; padding: 6px 14px;">
+                        Manage All Incoming &rarr;
+                    </a>
+                </div>
+                <div id="dashIncomingContainer">
+                    <div style="text-align: center; padding: 20px;" class="empty-state">
+                        Checking for new customer orders...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Workshop Orders Table -->
+            <div class="table-card">
+                <div class="table-header">
+                    <div>
+                        <h2>Live Workshop Orders</h2>
+                        <p class="subtitle">Real-time status of bespoke handcrafted orders</p>
+                    </div>
+                    <div>
+                        <a href="order.html" class="btn btn-primary">+ Manage All Orders</a>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Customer</th>
+                                <th>Product / Design</th>
+                                <th>Size & Qty</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Quick Action</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashOrdersTbody">
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 20px;">Loading live workshop orders...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/icons.js"></script>
+    <script src="js/owner.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Verify Owner authorization
+            if (Auth.protectRoute(["OWNER"])) {
+                loadOwnerDashboard();
+                loadAIInsights();
+
+                // Live synchronization: auto-refresh incoming orders and stats every 10 seconds
+                setInterval(async () => {
+                    if (document.visibilityState === "visible") {
+                        await loadOwnerDashboard();
+                    }
+                }, 10000);
+            }
+        });
+    </script>
+</body>
+
+</html>

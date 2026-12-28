@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArtisanOS — Business Analytics & AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Top Header -->
+    <header>
+        <div class="brand-wrapper">
+            <div class="brand-icon">👡</div>
+            <div>
+                <p class="brand-title">ArtisanOS</p>
+                <p class="brand-subtitle">Bhanudas's Kolhapuri Chappal Executive Control Center</p>
+            </div>
+        </div>
+        <div class="artisan-badge">
+            <span>Kolhapur Heritage Workshop</span>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- Sidebar Navigation -->
+        <nav>
+            <a href="dashboard-owner.html"><span>📊</span> Dashboard</a>
+            <a href="order.html"><span>📦</span> Orders</a>
+            <a href="products.html"><span>👡</span> Products</a>
+            <a href="inventory.html"><span>🧵</span> Inventory</a>
+            <a href="production.html"><span>🔨</span> Production</a>
+            <a href="deliveries.html"><span>🚚</span> Deliveries</a>
+            <a href="customers.html"><span>👥</span> Customers</a>
+            <a href="analytics.html" class="active"><span>📈</span> Analytics & AI</a>
+            <a href="javascript:void(0)" onclick="Auth.logout()" style="margin-top: auto; color: #ffa39e;"><span>🚪</span> Logout</a>
+        </nav>
+
+        <!-- Main Content -->
+        <main>
+            <h1>Business Analytics & AI Intelligence</h1>
+            <div class="dashboard-intro">
+                <h2>Predictive Business Control Room</h2>
+                <p>Advanced predictive intelligence powered by machine learning to forecast demand, prevent material stockouts, optimize workbench prioritization, and provide real-time operational advice.</p>
+            </div>
+
+            <!-- Revenue Summary KPIs -->
+            <div class="card-container" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                <div class="card">
+                    <h3>Gross Workshop Sales</h3>
+                    <p class="order-number" id="analyticsRev" style="color: var(--primary-hover);">₹0</p>
+                    <span class="stat-label">Total processed orders</span>
+                </div>
+                <div class="card">
+                    <h3>Total Pairs Crafted & Sold</h3>
+                    <p class="order-number" id="analyticsUnits">0</p>
+                    <span class="stat-label">Units sold</span>
+                </div>
+                <div class="card">
+                    <h3>Average Order Value</h3>
+                    <p class="order-number" id="analyticsAov">₹0</p>
+                    <span class="stat-label">Per customer order</span>
+                </div>
+            </div>
+
+            <!-- AI Demand Prediction Section -->
+            <div class="table-card" style="margin-top: 24px;">
+                <div class="table-header">
+                    <div>
+                        <h2>🤖 AI Feature 1 — Next-Week Demand Forecasting</h2>
+                        <p class="subtitle">Linear regression & moving trend analysis over historical workshop sales</p>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Chappal Model</th>
+                                <th>Current Stock</th>
+                                <th>Historical Sales</th>
+                                <th>Forecasted Next-Week Demand</th>
+                                <th>Trend</th>
+                                <th>Confidence</th>
+                                <th>Bhanudas's Action Recommendation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="demandForecastTbody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 20px;">Computing machine learning demand predictions...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- AI Inventory Risk Section -->
+            <div class="table-card" style="margin-top: 24px;">
+                <div class="table-header">
+                    <div>
+                        <h2>⚠️ AI Feature 2 — Material Depletion & Shortage Risk</h2>
+                        <p class="subtitle">Cross-referencing active production queue & predicted demand against warehouse stock</p>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Raw Material</th>
+                                <th>Current Quantity</th>
+                                <th>Allocated for Queue</th>
+                                <th>Projected Remaining</th>
+                                <th>Risk Status</th>
+                                <th>Recommended Action</th>
+                                <th>Supplier</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryRiskTbody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 20px;">Analyzing material depletion risk...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- AI Production Priority Section -->
+            <div class="table-card" style="margin-top: 24px;">
+                <div class="table-header">
+                    <div>
+                        <h2>🔨 AI Feature 3 — Workbench Schedule Optimization</h2>
+                        <p class="subtitle">Dynamic priority ranking based on order age, customer commitment, and material readiness</p>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Priority Rank</th>
+                                <th>Order #</th>
+                                <th>Customer</th>
+                                <th>Chappal Design</th>
+                                <th>Wait Time</th>
+                                <th>Materials In Store?</th>
+                                <th>Urgency</th>
+                                <th>Recommended Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productionPlanTbody">
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 20px;">Optimizing workbench queue...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Interactive AI Assistant Console -->
+            <div class="ai-card" style="margin-top: 28px;">
+                <div class="ai-header">
+                    <span class="ai-badge">💬 AI ASSISTANT CHAT CONSOLE</span>
+                    <span style="font-size: 13px; color: var(--text-muted);">Trained on Bhanudas's live workshop records</span>
+                </div>
+                <p style="font-size: 14px; color: var(--text-muted); margin-top: 0;">
+                    Ask questions in natural language. The assistant queries live orders, inventory records, and production stages to give factual, accurate answers.
+                </p>
+
+                <div style="display: flex; gap: 10px; margin-top: 14px;">
+                    <input type="text" id="analyticsAiInput" placeholder="Try: 'What should I produce first?' or 'Which material is low?'"
+                        style="flex: 1; padding: 12px; border: 1px solid var(--primary); border-radius: var(--radius-sm);"
+                        onkeypress="if(event.key === 'Enter') handleAnalyticsAiQuery()">
+                    <button type="button" class="btn btn-primary" onclick="handleAnalyticsAiQuery()" style="padding: 12px 24px;">
+                        Ask AI
+                    </button>
+                </div>
+
+                <div id="analyticsAiAnswerBox" style="margin-top: 16px; background: #ffffff; padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border-card); display: none;">
+                    <strong style="color: var(--primary-hover); display: block; margin-bottom: 6px;">ArtisanOS Workshop Response:</strong>
+                    <div id="analyticsAiAnswerText" style="line-height: 1.5; color: var(--text-main);"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/icons.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if (Auth.protectRoute(["OWNER"])) {
+                loadAnalyticsDashboard();
+            }
+        });
+
+        async function loadAnalyticsDashboard() {
+            try {
+                // 1. Business Analytics
+                const stats = await API.getAnalytics();
+                const el = (id) => document.getElementById(id);
+                if (el("analyticsRev")) el("analyticsRev").textContent = `₹${stats.total_revenue.toLocaleString("en-IN")}`;
+                if (el("analyticsUnits")) el("analyticsUnits").textContent = `${stats.total_units_sold} pairs`;
+                if (el("analyticsAov")) el("analyticsAov").textContent = `₹${stats.average_order_value}`;
+
+                // 2. AI Demand Prediction
+                const demand = await API.getDemandPrediction();
+                const dBody = document.getElementById("demandForecastTbody");
+                if (dBody && demand.forecast) {
+                    dBody.innerHTML = demand.forecast.map(item => `
+                        <tr>
+                            <td><strong>${escapeHtml(item.product_name)}</strong></td>
+                            <td>${item.current_stock} pairs</td>
+                            <td>${item.historical_units_sold} pairs</td>
+                            <td><strong>${item.predicted_next_week_demand} pairs</strong></td>
+                            <td><span class="badge ${item.trend === 'Increasing' ? 'badge-production' : 'badge-completed'}">${item.trend}</span></td>
+                            <td>${item.confidence_score}</td>
+                            <td><small>${item.recommendation}</small></td>
+                        </tr>
+                    `).join("");
+                }
+
+                // 3. AI Inventory Risks
+                const inv = await API.getInventoryRisks();
+                const iBody = document.getElementById("inventoryRiskTbody");
+                if (iBody && inv.risks) {
+                    iBody.innerHTML = inv.risks.map(r => `
+                        <tr>
+                            <td><strong>${escapeHtml(r.material_name)}</strong></td>
+                            <td>${r.current_stock} ${r.unit}</td>
+                            <td>${r.allocated_for_queue} ${r.unit}</td>
+                            <td><strong>${r.projected_remaining} ${r.unit}</strong></td>
+                            <td><span class="badge ${r.is_critical ? 'badge-cancelled' : 'badge-completed'}">${r.status}</span></td>
+                            <td><small>${r.action_recommendation}</small></td>
+                            <td><small>${r.supplier}</small></td>
+                        </tr>
+                    `).join("");
+                }
+
+                // 4. AI Production Plan
+                const plan = await API.getProductionPlan();
+                const pBody = document.getElementById("productionPlanTbody");
+                if (pBody && plan.plan) {
+                    pBody.innerHTML = plan.plan.map((p, idx) => `
+                        <tr>
+                            <td><strong>#${idx + 1}</strong></td>
+                            <td>#${p.order_number}</td>
+                            <td>${escapeHtml(p.customer_name)}</td>
+                            <td>${escapeHtml(p.product_name)} (x${p.quantity})</td>
+                            <td>${p.days_in_queue} days</td>
+                            <td>${p.materials_available ? '✅ In Stock' : '⚠️ Low Stock'}</td>
+                            <td><span class="badge ${p.urgency === 'High Priority' ? 'badge-cancelled' : 'badge-production'}">${p.urgency}</span></td>
+                            <td><small>${p.recommended_action}</small></td>
+                        </tr>
+                    `).join("");
+                }
+            } catch (err) {
+                console.error("Failed to load analytics:", err);
+            }
+        }
+
+        async function handleAnalyticsAiQuery() {
+            const input = document.getElementById("analyticsAiInput");
+            const box = document.getElementById("analyticsAiAnswerBox");
+            const text = document.getElementById("analyticsAiAnswerText");
+            const q = input.value.trim();
+
+            if (!q) return;
+
+            box.style.display = "block";
+            text.textContent = "Analyzing database records and calculating metrics...";
+
+            try {
+                const res = await API.askAIAssistant(q);
+                text.textContent = res.answer;
+            } catch (err) {
+                text.textContent = "Unable to fetch AI response at this moment.";
+            }
+        }
+
+        function escapeHtml(text) {
+            if (typeof text !== "string") return text;
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+
+</html>

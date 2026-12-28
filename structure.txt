@@ -1,0 +1,51 @@
+ArtisanOS/
+├── frontend/
+│   ├── assets/                 ← Brand assets, icons, product photography
+│   ├── js/
+│   │   ├── api.js              ← REST API client with JWT interceptor & local fallback
+│   │   ├── auth.js             ← Role-based auth guards, session management & logins
+│   │   ├── owner.js            ← Owner control center, inventory, production & AI assistant
+│   │   ├── customer.js         ← Customer catalog, shopping cart, checkout & live tracker
+│   │   └── delivery.js         ← Delivery partner status transitions & assignments
+│   ├── index.html              ← Unified application gateway & role-based router
+│   ├── login.html              ← Central 3-role authentication portal
+│   ├── dashboard-owner.html    ← Bhanudas's Executive Workshop Control Center
+│   ├── dashboard-customer.html ← Customer Shopping & Orders Dashboard
+│   ├── dashboard-delivery.html ← Delivery Partner Fulfillment Dashboard
+│   ├── order.html              ← Owner Order Management & Dispatch
+│   ├── products.html           ← Owner Product Catalog Management
+│   ├── inventory.html          ← Owner Raw Material Inventory Management
+│   ├── production.html         ← Owner Handcrafted Production Workshop Queue
+│   ├── deliveries.html         ← Owner Delivery Fleet Management
+│   ├── analytics.html          ← Owner Business Analytics & AI Insights
+│   ├── customers.html          ← Customer Directory & CRM Management
+│   ├── style.css               ← Complete responsive Kolhapuri artisan design system
+│   ├── script.js               ← Preserved core logic with backward compatibility
+│   └── test_orders.js          ← Frontend orders unit test suite
+└── backend/
+    ├── app/
+    │   ├── config.py           ← Environment, DB path & JWT security configuration
+    │   ├── database.py         ← SQLAlchemy database engine & session management
+    │   ├── models.py           ← DB models (User, Customer, Product, Order, Inventory, Production, Delivery)
+    │   ├── schemas.py          ← Pydantic validation schemas
+    │   ├── auth.py             ← Password hashing (bcrypt) & JWT role-based access control
+    │   ├── seed_data.py        ← Seed users (Bhanudas, Customers, Delivery partner) & mock data
+    │   ├── ai_service.py       ← Scikit-learn demand forecasting, inventory & production planning
+    │   ├── order_utils.py      ← Order status & transition utilities
+    │   ├── routers/
+    │   │   ├── auth_routes.py     ← Login, register, me endpoints
+    │   │   ├── owner_routes.py    ← Orders, inventory, production, deliveries, analytics
+    │   │   ├── customer_routes.py ← Products, cart, orders, live tracking, profile
+    │   │   ├── order_routes.py    ← Order placement, dispatch, accept/reject
+    │   │   ├── delivery_routes.py ← Assigned deliveries & status updates
+    │   │   └── ai_routes.py       ← Demand prediction, inventory risk & AI assistant
+    │   └── main.py             ← FastAPI application entry point with CORS, routers & frontend static mounting
+    ├── tests/
+    │   ├── conftest.py         ← Pytest configuration and path resolution
+    │   ├── test_backend.py     ← Core auth, permissions and healthcheck tests
+    │   ├── test_accept_reject.py ← Owner accept/reject order flow tests
+    │   ├── test_e2e_integration.py ← Full lifecycle integration tests
+    │   └── test_order_persistence_and_sync.py ← Multi-user order persistence tests
+    ├── artisanos.db            ← SQLite persistent database
+    ├── requirements.txt        ← Python dependencies
+    └── run_backend.py          ← Backend server startup script

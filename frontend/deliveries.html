@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArtisanOS — Delivery Fleet Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Top Header -->
+    <header>
+        <div class="brand-wrapper">
+            <div class="brand-icon">👡</div>
+            <div>
+                <p class="brand-title">ArtisanOS</p>
+                <p class="brand-subtitle">Bhanudas's Kolhapuri Chappal Executive Control Center</p>
+            </div>
+        </div>
+        <div class="artisan-badge">
+            <span>Kolhapur Heritage Workshop</span>
+        </div>
+    </header>
+    <div class="layout">
+        <!-- Sidebar Navigation -->
+        <nav>
+            <a href="dashboard-owner.html"><span>📊</span> Dashboard</a>
+            <a href="order.html"><span>📦</span> Orders</a>
+            <a href="products.html"><span>👡</span> Products</a>
+            <a href="inventory.html"><span>🧵</span> Inventory</a>
+            <a href="production.html"><span>🔨</span> Production</a>
+            <a href="deliveries.html" class="active"><span>🚚</span> Deliveries</a>
+            <a href="customers.html"><span>👥</span> Customers</a>
+            <a href="analytics.html"><span>📈</span> Analytics & AI</a>
+            <a href="javascript:void(0)" onclick="Auth.logout()" style="margin-top: auto; color: #ffa39e;"><span>🚪</span> Logout</a>
+        </nav>
+        <!-- Main Content -->
+        <main>
+            <h1>Delivery Fleet Management</h1>
+            <div class="dashboard-intro">
+                <h2>Workshop Dispatch & Couriers</h2>
+                <p>Assign ready-for-dispatch handcrafted footwear to delivery personnel and track real-time fulfillment across Kolhapur and surrounding cities.</p>
+            </div>
+            <!-- Feedback Alert -->
+            <div id="fleetAlert" class="alert-box" style="display: none;"></div>
+            <!-- Delivery Partners Management -->
+            <div class="table-card" style="margin-bottom: 24px;">
+                <div class="table-header">
+                    <div>
+                        <h2>Delivery Partners</h2>
+                        <p class="subtitle">Manage active riders, service areas, and availability status</p>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="openAddPartnerModal()">
+                        + Add Delivery Partner
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Partner</th>
+                                <th>Contact</th>
+                                <th>Service Areas</th>
+                                <th>Load</th>
+                                <th>Availability</th>
+                            </tr>
+                        </thead>
+                        <tbody id="partnersTableBody">
+                            <tr>
+                                <td colspan="5" style="text-align: center; padding: 20px;">Loading delivery partners...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <!-- Active Fleet Shipments -->
+            <div class="table-card">
+                <div class="table-header">
+                    <div>
+                        <h2>Fleet Deliveries</h2>
+                        <p class="subtitle">Live status of customer packages dispatched from workshop</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Delivery Code</th>
+                                <th>Order #</th>
+                                <th>Product / Item</th>
+                                <th>Customer & Address</th>
+                                <th>Assigned Courier</th>
+                                <th>Status</th>
+                                <th>Dispatched Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fleetTableBody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 30px;">Loading fleet deliveries...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <!-- Add Delivery Partner Modal -->
+    <div id="addPartnerModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:2000; align-items:center; justify-content:center; padding:20px;">
+        <div style="background:#fff; border-radius:var(--radius-lg); width:100%; max-width:540px; border:1px solid var(--border-card); box-shadow:var(--shadow-lg); overflow:hidden;">
+            <div style="padding:16px 20px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; background:#fbf7f2;">
+                <h3 style="margin:0; color:var(--leather-dark);">🚚 Add New Delivery Partner</h3>
+                <button type="button" onclick="closeAddPartnerModal()" style="background:none; border:none; font-size:24px; cursor:pointer;">&times;</button>
+            </div>
+            <form style="padding:20px 24px;" onsubmit="event.preventDefault(); submitNewPartner();">
+                <div class="order-form" style="grid-template-columns: 1fr 1fr;">
+                    <div class="form-group">
+                        <label>Full Name <span class="required">*</span></label>
+                        <input type="text" id="partnerName" required placeholder="e.g. Suresh Jadhav">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="partnerPhone" placeholder="+91 98220 00000">
+                    </div>
+                    <div class="form-group">
+                        <label>Email (Login ID) <span class="required">*</span></label>
+                        <input type="email" id="partnerEmail" required placeholder="suresh@artisanos.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Temporary Password <span class="required">*</span></label>
+                        <input type="password" id="partnerPassword" minlength="6" required placeholder="Min 6 chars">
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>Service Areas (comma-separated) <span class="required">*</span></label>
+                        <input type="text" id="partnerAreas" required value="Kolhapur, Rajwada, Shahupuri, Tarabai Park, Shivaji Park">
+                    </div>
+                    <div class="form-group">
+                        <label>Vehicle Type</label>
+                        <input type="text" id="partnerVehicle" value="Motorcycle">
+                    </div>
+                    <div class="form-group">
+                        <label>Max Active Deliveries</label>
+                        <input type="number" id="partnerMaxCap" min="1" max="50" value="5">
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeAddPartnerModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="savePartnerBtn">Create Partner Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/icons.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if (Auth.protectRoute(["OWNER"])) {
+                loadFleetDeliveries();
+            }
+        });
+        async function loadFleetDeliveries() {
+            try {
+                const data = await API.getAllDeliveries();
+                renderPartnersTable(data.available_delivery_partners || []);
+                const tbody = document.getElementById("fleetTableBody");
+                if (!tbody) return;
+
+                tbody.innerHTML = "";
+                if (!data.deliveries || data.deliveries.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No deliveries recorded in the system.</td></tr>`;
+                    return;
+                }
+
+                data.deliveries.forEach(deliv => {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td><strong>#${deliv.delivery_code}</strong></td>
+                        <td>#${deliv.order_number}</td>
+                        <td><strong>${escapeHtml(deliv.product_name)}</strong></td>
+                        <td>
+                            <strong>${escapeHtml(deliv.customer_name)}</strong><br>
+                            <small>${escapeHtml(deliv.delivery_address)}</small><br>
+                            <small>📞 ${deliv.customer_phone}</small>
+                        </td>
+                        <td>
+                            <span class="badge badge-production">
+                                🚚 ${escapeHtml(deliv.delivery_man_name)}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge ${getBadgeClass(deliv.status)}">
+                                ${deliv.status}
+                            </span>
+                        </td>
+                        <td>${deliv.assigned_at}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error("Error loading deliveries:", err);
+                showFleetAlert(err.message || "Failed to load fleet data.", "error");
+            }
+        }
+
+        function renderPartnersTable(partners) {
+            const tbody = document.getElementById("partnersTableBody");
+            if (!tbody) return;
+            tbody.innerHTML = "";
+            if (!partners.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No delivery partners yet. Add one above.</td></tr>`;
+                return;
+            }
+            partners.forEach(p => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><strong>${escapeHtml(p.name)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(p.vehicle_type || '')}</small></td>
+                    <td>${escapeHtml(p.phone || '')}<br><small style="color:var(--text-muted);">${escapeHtml(p.email)}</small></td>
+                    <td><small>${escapeHtml(p.service_areas)}</small></td>
+                    <td>${p.active_deliveries} / ${p.max_capacity}</td>
+                    <td>
+                        <select class="table-status-select" onchange="changePartnerAvailability(${p.id}, this.value)">
+                            <option value="Available" ${p.availability_status === 'Available' ? 'selected' : ''}>Available</option>
+                            <option value="Busy" ${p.availability_status === 'Busy' ? 'selected' : ''}>Busy</option>
+                            <option value="Offline" ${p.availability_status === 'Offline' ? 'selected' : ''}>Offline</option>
+                        </select>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function changePartnerAvailability(partnerId, status) {
+            try {
+                await API.updateDeliveryPartner(partnerId, { availability_status: status });
+                showFleetAlert(`Partner availability updated to '${status}'.`, "success");
+                await loadFleetDeliveries();
+            } catch (err) {
+                showFleetAlert(err.message || "Failed to update partner status.", "error");
+            }
+        }
+
+        function openAddPartnerModal() {
+            document.getElementById("addPartnerModal").style.display = "flex";
+        }
+
+        function closeAddPartnerModal() {
+            document.getElementById("addPartnerModal").style.display = "none";
+        }
+
+        async function submitNewPartner() {
+            const btn = document.getElementById("savePartnerBtn");
+            btn.disabled = true;
+            btn.textContent = "Creating...";
+            try {
+                const created = await API.createDeliveryPartner({
+                    name: document.getElementById("partnerName").value.trim(),
+                    phone: document.getElementById("partnerPhone").value.trim(),
+                    email: document.getElementById("partnerEmail").value.trim(),
+                    password: document.getElementById("partnerPassword").value,
+                    service_areas: document.getElementById("partnerAreas").value.trim(),
+                    vehicle_type: document.getElementById("partnerVehicle").value.trim(),
+                    max_active_deliveries: parseInt(document.getElementById("partnerMaxCap").value, 10) || 5,
+                    availability_status: "Available"
+                });
+                closeAddPartnerModal();
+                showFleetAlert(`Delivery partner '${created.name}' added and set to Available!`, "success");
+                await loadFleetDeliveries();
+            } catch (err) {
+                showFleetAlert(err.message || "Failed to add delivery partner.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Create Partner Account";
+            }
+        }
+
+        function showFleetAlert(msg, type = "success") {
+            const el = document.getElementById("fleetAlert");
+            if (!el) return;
+            el.className = `alert-box alert-${type}`;
+            el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+            el.style.display = "flex";
+            setTimeout(() => { el.style.display = "none"; }, 4000);
+        }
+
+        function getBadgeClass(status) {
+            switch (status) {
+                case "Assigned": return "badge-pending";
+                case "Accepted": case "Picked Up": case "Out for Delivery": return "badge-production";
+                case "Delivered": return "badge-completed";
+                default: return "badge-pending";
+            }
+        }
+
+        function escapeHtml(text) {
+            if (typeof text !== "string") return text;
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+
+</html>

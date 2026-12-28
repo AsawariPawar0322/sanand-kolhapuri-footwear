@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Shipping timelines, returns, exchanges, privacy policy, terms, and contact details for Sanand Kolhapuri Footwear.">
+    <meta name="theme-color" content="#0B0B0D">
+    <title>Sanand Kolhapuri Footwear — Policies &amp; Contact</title>
+    <link rel="icon" type="image/svg+xml" href="assets/logo-sanand-icon.svg">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .policy-wrap {
+            max-width: 860px;
+            margin: 36px auto 60px auto;
+            padding: 0 24px;
+            width: 100%;
+        }
+
+        .policy-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-card);
+            border-radius: var(--radius-md);
+            padding: 26px 30px;
+            margin-bottom: 18px;
+        }
+
+        .policy-card h2 {
+            margin: 0 0 10px 0;
+            font-size: 26px;
+        }
+
+        .policy-card p, .policy-card li {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="brand-wrapper">
+            <a href="index.html" style="display:flex; align-items:center; text-decoration:none;">
+                <img src="assets/logo-sanand.svg" alt="Sanand Kolhapuri Footwear" style="height: 46px; width: auto; display: block;">
+            </a>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <a href="index.html" class="btn-logout" style="text-decoration:none;">Collection</a>
+            <a href="login.html" class="btn btn-primary" style="padding:7px 16px; font-size:12.5px;">Sign In</a>
+        </div>
+    </header>
+
+    <div class="policy-wrap">
+        <div class="policy-card" style="border-left: 3px solid var(--accent-gold);">
+            <h1>Store Policies &amp; Customer Care</h1>
+            <p style="margin:0;">Every pair from Sanand Kolhapuri Footwear is handcrafted in Kolhapur, Maharashtra. Review our transparent crafting, shipping, exchange, privacy, and payment policies below.</p>
+        </div>
+
+        <section class="policy-card" id="shipping">
+            <h2>Shipping &amp; Handcrafting Timeline</h2>
+            <ul>
+                <li>Every pair is handcrafted to order in our Kolhapur workshop.</li>
+                <li>Crafting &amp; beeswax finishing typically takes <strong>2–4 business days</strong>.</li>
+                <li>Local Kolhapur delivery takes <strong>1–2 business days</strong> after dispatch; regional deliveries take <strong>3–5 business days</strong>.</li>
+                <li>Live order updates are available in the <strong>My Orders</strong> tab once signed in.</li>
+            </ul>
+        </section>
+
+        <section class="policy-card" id="refunds">
+            <h2>Cancellation, Returns &amp; Refunds</h2>
+            <ul>
+                <li>Orders can be cancelled before crafting starts (while status is <strong>Pending</strong>).</li>
+                <li>Size exchanges or defect replacements are accepted within <strong>7 days of delivery</strong> for unworn pairs in original packaging.</li>
+                <li>Approved refunds on prepaid orders are returned via Razorpay within <strong>5–7 business days</strong>.</li>
+                <li>If a payment was debited for a cancelled/failed order, contact the workshop with your Order # or Checkout Reference (CHK-...).</li>
+            </ul>
+        </section>
+
+        <section class="policy-card" id="privacy">
+            <h2>Privacy Policy</h2>
+            <p>We collect only what is needed to fulfill your order: name, email, phone number, and delivery address. Passwords are hashed with bcrypt. Online payments are handled directly by <strong>Razorpay</strong>; card numbers, CVVs, and UPI PINs are never stored on our servers.</p>
+        </section>
+
+        <section class="policy-card" id="terms">
+            <h2>Terms &amp; Conditions</h2>
+            <p>Subtle leather grain and shade variations are natural characteristics of authentic handcrafted Kolhapuri chappals. Prices in INR (₹) are verified server-side at checkout. For Cash on Delivery (COD) orders, please pay the exact total to the assigned delivery partner upon delivery.</p>
+        </section>
+
+        <section class="policy-card" id="contact">
+            <h2>Contact the Workshop</h2>
+            <p style="margin:0;">
+                <strong>Workshop:</strong> <span id="polWorkshopName">Sanand Kolhapuri Footwear</span><br>
+                <strong>Location:</strong> <span id="polAddress">Kolhapur, Maharashtra, India</span><br>
+                <strong>Email:</strong> <span id="polEmail">hello@sanandkolhapuri.in</span><br>
+                <strong>Phone:</strong> <span id="polPhone">+91 98220 11223</span><br>
+                <strong>Hours:</strong> Mon–Sat, 10:00 AM – 7:00 PM IST
+            </p>
+        </section>
+    </div>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>&copy; 2026 Sanand Kolhapuri Footwear &middot; Kolhapur, Maharashtra</span>
+            <a href="index.html">Back to Collection</a>
+        </div>
+    </footer>
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            try {
+                const cfg = await API.getPublicConfig();
+                if (cfg.project_name) document.getElementById("polWorkshopName").textContent = cfg.project_name;
+                if (cfg.workshop_address) document.getElementById("polAddress").textContent = cfg.workshop_address;
+                if (cfg.contact_email) document.getElementById("polEmail").textContent = cfg.contact_email;
+                if (cfg.contact_phone) document.getElementById("polPhone").textContent = cfg.contact_phone;
+            } catch (_) {}
+        });
+    </script>
+</body>
+
+</html>

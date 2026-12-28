@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Sign in or create your Sanand Kolhapuri Footwear customer account to order handcrafted Kolhapuri chappals and track deliveries live.">
+    <meta name="theme-color" content="#0B0B0D">
+    <title>Sanand Kolhapuri Footwear — Sign In</title>
+    <link rel="icon" type="image/svg+xml" href="assets/logo-sanand-icon.svg">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .auth-shell {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 20px;
+        }
+
+        .auth-split {
+            width: 100%;
+            max-width: 960px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-card);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 0.9fr 1.1fr;
+        }
+
+        .auth-visual {
+            position: relative;
+            background: linear-gradient(180deg, rgba(22, 14, 9, 0.35) 0%, rgba(22, 14, 9, 0.88) 100%),
+                url('assets/hero-kolhapuri.jpg') center/cover no-repeat;
+            color: #FAF6F0;
+            padding: 36px 32px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            min-height: 460px;
+        }
+
+        .auth-visual .kicker {
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #E3C285;
+            margin-bottom: 10px;
+        }
+
+        .auth-visual h1 {
+            font-family: var(--font-display);
+            font-size: 36px;
+            color: #FAF6F0;
+            margin: 0 0 10px 0;
+            line-height: 1.08;
+        }
+
+        .auth-visual p {
+            font-size: 13.5px;
+            color: #E2D5C4;
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        .auth-panel {
+            padding: 32px 36px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .role-header-banner h3 {
+            margin: 0 0 10px 0;
+            font-family: var(--font-sans);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .role-selector-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .role-quick-card {
+            border: 1px solid var(--border-card);
+            background: var(--bg-page);
+            border-radius: var(--radius-sm);
+            padding: 10px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .role-quick-card.active,
+        .role-quick-card:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .role-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--leather-dark);
+            margin-bottom: 6px;
+        }
+
+        .btn-quick-fill {
+            background: var(--leather-dark);
+            color: #FAF6F0;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: var(--font-sans);
+            font-size: 10.5px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .btn-quick-fill:hover {
+            background: var(--primary);
+        }
+
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 18px;
+        }
+
+        .auth-tab {
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            padding: 10px 12px;
+            font-family: var(--font-sans);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .auth-tab.active {
+            color: var(--leather-dark);
+            border-bottom-color: var(--primary);
+        }
+
+        .auth-actions-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 12px 0 18px 0;
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .btn-auth-submit {
+            width: 100%;
+            padding: 11px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 780px) {
+            .auth-split {
+                grid-template-columns: 1fr;
+            }
+            .auth-visual {
+                min-height: 200px;
+                padding: 24px;
+            }
+            .auth-panel {
+                padding: 24px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="brand-wrapper">
+            <a href="index.html" style="display:flex; align-items:center; text-decoration:none;">
+                <img src="assets/logo-sanand.svg" alt="Sanand Kolhapuri Footwear" style="height: 46px; width: auto; display: block;">
+            </a>
+        </div>
+        <a href="index.html#wall" class="btn-logout" style="text-decoration:none;">Browse Collection</a>
+    </header>
+
+    <main class="auth-shell">
+        <div class="auth-split">
+            <div class="auth-visual">
+                <span class="kicker">Kolhapur Craftsmanship</span>
+                <h1>Welcome to Bhanudas's Workshop.</h1>
+                <p>Sign in to order handcrafted Kolhapuri chappals, track workbench progress, or manage workshop fulfillment.</p>
+            </div>
+
+            <div class="auth-panel">
+                <div class="role-header-banner" id="demoBanner" style="display:none;">
+                    <h3>Quick Demo Access (Dev Mode)</h3>
+                </div>
+                <div class="role-selector-grid" id="demoRoleGrid" style="display:none;">
+                    <div class="role-quick-card active" onclick="selectRole('OWNER')">
+                        <div class="role-title">Owner</div>
+                        <button type="button" class="btn-quick-fill" onclick="event.stopPropagation(); quickLogin('OWNER')">Bhanudas</button>
+                    </div>
+                    <div class="role-quick-card" onclick="selectRole('CUSTOMER')">
+                        <div class="role-title">Customer</div>
+                        <button type="button" class="btn-quick-fill" onclick="event.stopPropagation(); quickLogin('CUSTOMER')">Asawari</button>
+                    </div>
+                    <div class="role-quick-card" onclick="selectRole('DELIVERY_MAN')">
+                        <div class="role-title">Delivery</div>
+                        <button type="button" class="btn-quick-fill" onclick="event.stopPropagation(); quickLogin('DELIVERY_MAN')">Ravi Shinde</button>
+                    </div>
+                </div>
+
+                <div class="auth-tabs">
+                    <button type="button" class="auth-tab active" id="tabLogin" onclick="switchTab('login')">Sign In</button>
+                    <button type="button" class="auth-tab" id="tabRegister" onclick="switchTab('register')">Create Account</button>
+                </div>
+
+                <div id="authAlert" class="alert-box" role="alert" aria-live="polite" style="display: none;"></div>
+
+                <form id="loginForm" onsubmit="event.preventDefault(); handleLoginSubmit();">
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label for="loginEmail">Email Address <span class="required">*</span></label>
+                        <input type="email" id="loginEmail" autocomplete="email" placeholder="you@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Password <span class="required">*</span></label>
+                        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Enter your password" required>
+                    </div>
+                    <div class="auth-actions-row">
+                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                            <input type="checkbox" id="showPasswordToggle" onchange="togglePasswordVisibility()"> Show password
+                        </label>
+                        <span id="selectedRoleIndicator" class="badge badge-production" style="display:none;">Role: OWNER</span>
+                    </div>
+                    <button type="submit" id="loginSubmitBtn" class="btn btn-dark btn-auth-submit">Sign In</button>
+                </form>
+
+                <form id="registerForm" style="display:none;" onsubmit="event.preventDefault(); handleRegisterSubmit();">
+                    <div class="form-group" style="margin-bottom:10px;">
+                        <label for="regName">Full Name <span class="required">*</span></label>
+                        <input type="text" id="regName" placeholder="e.g. Ramesh Patil" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom:10px;">
+                        <label for="regEmail">Email Address <span class="required">*</span></label>
+                        <input type="email" id="regEmail" placeholder="you@example.com" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom:10px;">
+                        <label for="regPhone">Phone Number</label>
+                        <input type="tel" id="regPhone" placeholder="+91 98220 00000">
+                    </div>
+                    <div class="form-group" style="margin-bottom:14px;">
+                        <label for="regPassword">Password (min 6 characters) <span class="required">*</span></label>
+                        <input type="password" id="regPassword" minlength="6" placeholder="Choose a secure password" required>
+                    </div>
+                    <button type="submit" id="regSubmitBtn" class="btn btn-dark btn-auth-submit">Create Customer Account</button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        const DEMO_ACCOUNTS = {
+            "OWNER": { email: "bhanudas@artisanos.com", pass: "bhanudas123", label: "Role: OWNER" },
+            "CUSTOMER": { email: "asawari@gmail.com", pass: "customer123", label: "Role: CUSTOMER" },
+            "DELIVERY_MAN": { email: "ravi.delivery@artisanos.com", pass: "delivery123", label: "Role: DELIVERY" }
+        };
+
+        function selectRole(role) {
+            document.querySelectorAll(".role-quick-card").forEach(c => c.classList.remove("active"));
+            const targetCard = Array.from(document.querySelectorAll(".role-quick-card")).find(c => c.getAttribute("onclick").includes(role));
+            if (targetCard) targetCard.classList.add("active");
+            const account = DEMO_ACCOUNTS[role];
+            document.getElementById("loginEmail").value = account.email;
+            document.getElementById("loginPassword").value = account.pass;
+            document.getElementById("selectedRoleIndicator").textContent = account.label;
+            switchTab("login");
+        }
+
+        async function quickLogin(role) {
+            selectRole(role);
+            await handleLoginSubmit();
+        }
+
+        function switchTab(tab) {
+            const loginForm = document.getElementById("loginForm");
+            const regForm = document.getElementById("registerForm");
+            const tabLogin = document.getElementById("tabLogin");
+            const tabRegister = document.getElementById("tabRegister");
+            if (tab === "login") {
+                loginForm.style.display = "block";
+                regForm.style.display = "none";
+                tabLogin.classList.add("active");
+                tabRegister.classList.remove("active");
+            } else {
+                loginForm.style.display = "none";
+                regForm.style.display = "block";
+                tabLogin.classList.remove("active");
+                tabRegister.classList.add("active");
+            }
+        }
+
+        function togglePasswordVisibility() {
+            const pwdInput = document.getElementById("loginPassword");
+            pwdInput.type = pwdInput.type === "password" ? "text" : "password";
+        }
+
+        function showAuthAlert(message, type = "error") {
+            const alertBox = document.getElementById("authAlert");
+            alertBox.className = `alert-box alert-${type}`;
+            alertBox.textContent = message;
+            alertBox.style.display = "flex";
+        }
+
+        async function handleLoginSubmit() {
+            const email = document.getElementById("loginEmail").value.trim();
+            const password = document.getElementById("loginPassword").value;
+            const submitBtn = document.getElementById("loginSubmitBtn");
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Signing in...";
+            try {
+                const user = await Auth.login(email, password);
+                showAuthAlert(`Welcome back, ${user.name}. Redirecting...`, "success");
+                setTimeout(() => Auth.redirectToRoleDashboard(user.role), 500);
+            } catch (err) {
+                showAuthAlert(err.message || "Invalid email or password.", "error");
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Sign In";
+            }
+        }
+
+        async function handleRegisterSubmit() {
+            const name = document.getElementById("regName").value.trim();
+            const email = document.getElementById("regEmail").value.trim();
+            const phone = document.getElementById("regPhone").value.trim();
+            const password = document.getElementById("regPassword").value;
+            const submitBtn = document.getElementById("regSubmitBtn");
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Creating account...";
+            try {
+                const user = await Auth.register(name, email, password, phone);
+                showAuthAlert(`Welcome to Sanand Kolhapuri Footwear, ${user.name}.`, "success");
+                setTimeout(() => Auth.redirectToRoleDashboard("CUSTOMER"), 500);
+            } catch (err) {
+                showAuthAlert(err.message || "Registration failed.", "error");
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Create Customer Account";
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get("expired")) {
+                showAuthAlert("Your session has expired. Please sign in again.", "info");
+            } else if (urlParams.get("logged_out")) {
+                showAuthAlert("You have logged out successfully.", "info");
+            }
+            if (urlParams.get("tab") === "register") switchTab("register");
+            const requestedRole = (urlParams.get("role") || "").toUpperCase();
+            try {
+                const cfg = await API.getPublicConfig();
+                if (cfg.demo_mode) {
+                    const banner = document.getElementById("demoBanner");
+                    const grid = document.getElementById("demoRoleGrid");
+                    const indicator = document.getElementById("selectedRoleIndicator");
+                    if (banner) banner.style.display = "block";
+                    if (grid) grid.style.display = "grid";
+                    if (indicator) indicator.style.display = "inline-block";
+                    if (DEMO_ACCOUNTS[requestedRole]) {
+                        selectRole(requestedRole);
+                    } else if (urlParams.get("tab") !== "register") {
+                        selectRole("OWNER");
+                    }
+                } else if (requestedRole === "OWNER" || requestedRole === "DELIVERY_MAN") {
+                    const indicator = document.getElementById("selectedRoleIndicator");
+                    if (indicator) {
+                        indicator.textContent = requestedRole === "OWNER" ? "Workshop Portal" : "Delivery Partner Portal";
+                        indicator.style.display = "inline-block";
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not fetch public config:", e);
+            }
+        });
+    </script>
+</body>
+
+</html>

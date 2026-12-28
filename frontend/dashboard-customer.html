@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manage your Sanand Kolhapuri Footwear orders, wishlist, receipts, payments, and live delivery tracking.">
+    <meta name="theme-color" content="#0B0B0D">
+    <title>Sanand Kolhapuri Footwear — Customer Portal</title>
+    <link rel="icon" type="image/svg+xml" href="assets/logo-sanand-icon.svg">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .customer-shell {
+            max-width: 1220px;
+            margin: 28px auto 48px auto;
+            padding: 0 22px;
+            width: 100%;
+        }
+
+        .customer-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 22px;
+            border-bottom: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        .customer-tab-btn {
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            font-family: var(--font-sans);
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-muted);
+            padding: 11px 16px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .customer-tab-btn:hover {
+            color: var(--leather-dark);
+        }
+
+        .customer-tab-btn.active {
+            color: var(--leather-dark);
+            border-bottom-color: var(--primary);
+        }
+
+        .notif-banner {
+            background: #FCF8EF;
+            border: 1px solid var(--status-pending-border);
+            border-left: 3px solid var(--accent-gold);
+            border-radius: var(--radius-md);
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--leather-dark);
+        }
+
+        .cart-bar {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            background: var(--leather-dark);
+            color: #FAF6F0;
+            padding: 12px 20px;
+            border-radius: 999px;
+            box-shadow: var(--shadow-lg);
+            display: none;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            z-index: 1000;
+            border: 1px solid rgba(181, 137, 61, 0.55);
+            font-size: 13.5px;
+            font-weight: 600;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .cart-bar:hover {
+            transform: translateY(-2px);
+            background: var(--primary-hover);
+        }
+
+        .cart-badge {
+            background: var(--accent-gold);
+            color: #1A110C;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 12px;
+        }
+
+        .wish-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--text-muted);
+            font-size: 17px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .wish-btn.saved,
+        .wish-btn:hover {
+            color: #9B2C22;
+            border-color: #E6C1BB;
+            background: #FFFFFF;
+        }
+
+        .rating-inline {
+            font-size: 12px;
+            font-weight: 600;
+            color: #8A5A10;
+            margin-left: auto;
+        }
+
+        .star-picker {
+            display: flex;
+            gap: 6px;
+            font-size: 28px;
+            margin: 6px 0 14px 0;
+        }
+
+        .star-picker button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #D8CABA;
+            padding: 0 2px;
+            line-height: 1;
+        }
+
+        .star-picker button.lit {
+            color: #C28A2A;
+        }
+
+        .order-actions-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .btn-xs {
+            padding: 4px 9px;
+            font-size: 11.5px;
+        }
+
+        .pay-methods-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        @media (max-width: 640px) {
+            .customer-shell {
+                padding: 0 12px;
+                margin: 16px auto 84px auto;
+            }
+            .customer-tab-btn {
+                padding: 10px 12px;
+                font-size: 12.5px;
+            }
+            .cart-bar {
+                left: 12px;
+                right: 12px;
+                bottom: 12px;
+                justify-content: space-between;
+                padding: 12px 16px;
+            }
+            .pay-methods-grid {
+                grid-template-columns: 1fr;
+            }
+            .wish-btn {
+                width: 40px;
+                height: 40px;
+            }
+        }
+
+        /* Print receipt cleanly */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #receiptModal, #receiptModal * {
+                visibility: visible;
+            }
+            #receiptModal {
+                position: static !important;
+                background: #FFFFFF !important;
+                backdrop-filter: none !important;
+                display: block !important;
+                padding: 0 !important;
+            }
+            #receiptModal .no-print {
+                display: none !important;
+            }
+            #receiptModal .modal-content {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="brand-wrapper">
+            <a href="index.html" style="display:flex; align-items:center; text-decoration:none;">
+                <img src="assets/logo-sanand.svg" alt="Sanand Kolhapuri Footwear" style="height: 46px; width: auto; display: block;">
+            </a>
+        </div>
+        <div class="header-nav-links">
+            <a href="index.html#wall">Public Storefront</a>
+            <a href="policies.html">Policies</a>
+        </div>
+    </header>
+
+    <div class="customer-shell">
+        <div class="dashboard-intro" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+            <div>
+                <h2 id="custWelcomeGreeting">Namaste</h2>
+                <p>Browse authentic Kolhapuri chappals, save favorites, pay via Razorpay or COD, and track every pair from workbench to doorstep.</p>
+            </div>
+            <button type="button" class="btn btn-dark" onclick="openCartModal()">
+                Cart (<span id="cartCountBtn">0</span>)
+            </button>
+        </div>
+
+        <!-- Live Order Update Notification Strip -->
+        <div id="custNotifBanner" class="notif-banner">
+            <span id="custNotifText"></span>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="dismissNotifications()">Dismiss</button>
+        </div>
+
+        <!-- Summary KPIs -->
+        <div class="card-container" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+            <div class="card">
+                <h3>Active Orders</h3>
+                <p class="order-number text-production" id="custActiveOrdersCount">0</p>
+                <span class="stat-label">In crafting &amp; delivery</span>
+            </div>
+            <div class="card">
+                <h3>Delivered</h3>
+                <p class="order-number text-completed" id="custDeliveredCount">0</p>
+                <span class="stat-label">Pairs received</span>
+            </div>
+            <div class="card">
+                <h3>Saved Wishlist</h3>
+                <p class="order-number" id="custWishlistCount">0</p>
+                <span class="stat-label">Favorite designs</span>
+            </div>
+            <div class="card">
+                <h3>Shopping Cart</h3>
+                <p class="order-number" id="custCartItemsCount">0</p>
+                <span class="stat-label">Ready for checkout</span>
+            </div>
+        </div>
+
+        <div id="customerAlert" class="alert-box" role="alert" aria-live="polite" style="display:none;"></div>
+
+        <!-- Live Order Tracker -->
+        <div id="activeTrackingSection" style="display:none;" class="tracking-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div>
+                    <h3 style="margin:0; font-size:22px;" id="trackOrderTitle">Live Order Tracker</h3>
+                    <p style="margin:4px 0 0 0; font-size:13px; color:var(--text-muted);" id="trackOrderSubtitle"></p>
+                </div>
+                <span id="trackStatusBadge" class="badge badge-production">In Production</span>
+            </div>
+            <div class="tracking-timeline" id="trackingTimelineSteps"></div>
+            <div id="trackDeliveryNotes" style="font-size:13px; color:var(--leather-dark); background:var(--bg-page); padding:12px 14px; border-radius:var(--radius-sm); border-left:3px solid var(--accent-gold);"></div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="customer-tabs">
+            <button type="button" class="customer-tab-btn active" id="tabBrowseBtn" onclick="switchCustomerTab('browse')">
+                Browse Chappals
+            </button>
+            <button type="button" class="customer-tab-btn" id="tabOrdersBtn" onclick="switchCustomerTab('orders')">
+                My Orders (<span id="myOrdersTabCount">0</span>)
+            </button>
+            <button type="button" class="customer-tab-btn" id="tabWishlistBtn" onclick="switchCustomerTab('wishlist')">
+                Wishlist (<span id="wishlistTabCount">0</span>)
+            </button>
+            <button type="button" class="customer-tab-btn" id="tabPaymentsBtn" onclick="switchCustomerTab('payments')">
+                Payments
+            </button>
+            <button type="button" class="customer-tab-btn" id="tabProfileBtn" onclick="switchCustomerTab('profile')">
+                My Profile
+            </button>
+        </div>
+
+        <!-- TAB 1: BROWSE -->
+        <div id="tabBrowseContent">
+            <div class="table-card" style="padding:16px 20px; margin-bottom:18px;">
+                <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+                    <div class="search-box" style="flex:1; min-width:220px;">
+                        <input type="text" id="custSearchInput" placeholder="Search handcrafted designs..." style="width:100%;" oninput="filterCatalog()">
+                    </div>
+                    <div class="filter-pills">
+                        <button type="button" class="filter-pill active" onclick="setCategoryFilter('all', this)">All</button>
+                        <button type="button" class="filter-pill" onclick="setCategoryFilter('Men Traditional', this)">Traditional</button>
+                        <button type="button" class="filter-pill" onclick="setCategoryFilter('Men Heritage', this)">Heritage</button>
+                        <button type="button" class="filter-pill" onclick="setCategoryFilter('Premium Luxury', this)">Royal Shahu</button>
+                        <button type="button" class="filter-pill" onclick="setCategoryFilter('Festive / Wedding', this)">Mojari</button>
+                        <button type="button" class="filter-pill" onclick="setCategoryFilter('Unisex Casual', this)">Everyday</button>
+                    </div>
+                </div>
+            </div>
+            <div class="customer-catalog-grid" id="catalogGrid">
+                <div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--text-muted);">Loading collection...</div>
+            </div>
+        </div>
+
+        <!-- TAB 2: MY ORDERS -->
+        <div id="tabOrdersContent" style="display:none;">
+            <div class="table-card">
+                <div class="table-header">
+                    <div>
+                        <h2>My Order History</h2>
+                        <p class="subtitle">Track, reorder, cancel pending pairs, download receipts, or review delivered footwear</p>
+                    </div>
+                    <div class="filter-pills" id="orderFilterPills">
+                        <button type="button" class="filter-pill active" onclick="setOrderFilter('all', this)">All</button>
+                        <button type="button" class="filter-pill" onclick="setOrderFilter('active', this)">Active</button>
+                        <button type="button" class="filter-pill" onclick="setOrderFilter('delivered', this)">Delivered</button>
+                        <button type="button" class="filter-pill" onclick="setOrderFilter('cancelled', this)">Cancelled</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order #</th>
+                                <th>Product</th>
+                                <th>Size / Qty</th>
+                                <th>Total</th>
+                                <th>Payment</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="custOrdersTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: WISHLIST -->
+        <div id="tabWishlistContent" style="display:none;">
+            <div class="table-card" style="padding:20px 24px;">
+                <h2 style="margin:0 0 4px 0;">Saved Wishlist</h2>
+                <p class="subtitle" style="margin:0 0 14px 0;">Keep your favorite Kolhapuri designs handy and move them to your cart anytime.</p>
+                <div class="customer-catalog-grid" id="wishlistGrid"></div>
+            </div>
+        </div>
+
+        <!-- TAB 4: PAYMENTS -->
+        <div id="tabPaymentsContent" style="display:none;">
+            <div class="table-card">
+                <div class="table-header">
+                    <div>
+                        <h2>Payment History</h2>
+                        <p class="subtitle">Verified Razorpay online transactions and Cash on Delivery records</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Checkout Ref</th>
+                                <th>Date</th>
+                                <th>Method</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Gateway Payment ID</th>
+                            </tr>
+                        </thead>
+                        <tbody id="custPaymentsTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: PROFILE -->
+        <div id="tabProfileContent" style="display:none;">
+            <div class="form-card" style="max-width:720px; margin:0 auto;">
+                <div class="form-header">
+                    <h2>Customer Profile</h2>
+                    <p class="subtitle">Manage your default delivery address and contact details</p>
+                </div>
+                <form id="profileForm" onsubmit="event.preventDefault(); handleProfileSubmit();">
+                    <div class="two-col-form">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="profName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email Address</label>
+                            <input type="email" id="profEmail" readonly style="background:var(--bg-subtle);">
+                        </div>
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" id="profPhone" placeholder="+91 98765 43210">
+                        </div>
+                        <div class="form-group">
+                            <label>City</label>
+                            <input type="text" id="profCity" placeholder="Kolhapur">
+                        </div>
+                        <div class="form-group" style="grid-column:1/-1;">
+                            <label>Delivery Address</label>
+                            <input type="text" id="profAddress" placeholder="Street, Flat/Building, Landmark" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Pincode</label>
+                            <input type="text" id="profPincode" placeholder="416001">
+                        </div>
+                    </div>
+                    <div class="form-actions" style="border:none; padding-top:10px;">
+                        <button type="submit" class="btn btn-primary">Save Profile</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="form-card" style="max-width:720px; margin:20px auto 0 auto;">
+                <div class="form-header">
+                    <h2>Security &amp; Password</h2>
+                    <p class="subtitle">Update your account password (minimum 8 characters)</p>
+                </div>
+                <form id="changePasswordForm" onsubmit="event.preventDefault(); handlePasswordChange();">
+                    <div class="two-col-form">
+                        <div class="form-group">
+                            <label for="curPassword">Current Password</label>
+                            <input type="password" id="curPassword" autocomplete="current-password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="newPassword">New Password</label>
+                            <input type="password" id="newPassword" minlength="8" autocomplete="new-password" required>
+                        </div>
+                    </div>
+                    <div class="form-actions" style="border:none; padding-top:10px;">
+                        <button type="submit" class="btn btn-dark" id="changePwdBtn">Update Password</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Cart Bar -->
+    <div class="cart-bar" id="floatingCartBar" onclick="openCartModal()">
+        <span>Cart</span>
+        <span class="cart-badge" id="floatingCartBadge">0</span>
+        <span id="floatingCartTotal">₹0</span>
+        <span style="text-decoration:underline;">Checkout &rarr;</span>
+    </div>
+
+    <!-- Shopping Cart & Checkout Modal -->
+    <div class="modal-overlay" id="cartModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Cart &amp; Bespoke Checkout</h3>
+                <button type="button" class="modal-close" onclick="closeCartModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="cartItemsContainer"></div>
+                <div style="margin-top:18px; border-top:1px solid var(--border-color); padding-top:16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                        <span style="font-size:14px; font-weight:600; color:var(--text-secondary);">Total Payable</span>
+                        <span id="cartModalGrandTotal" style="font-family:var(--font-display); font-size:28px; font-weight:700; color:var(--leather-dark);">₹0</span>
+                    </div>
+
+                    <div class="form-group" style="margin-top:14px;">
+                        <label>Contact Phone Number <span class="required">*</span></label>
+                        <input type="tel" id="checkoutPhone" placeholder="+91 98765 43210" required>
+                    </div>
+
+                    <div class="form-group" style="margin-top:12px;">
+                        <label>Delivery Address <span class="required">*</span></label>
+                        <input type="text" id="checkoutAddress" placeholder="Full delivery address for courier pickup" required>
+                    </div>
+
+                    <div class="form-group" style="margin-top:12px;">
+                        <label>Custom Fit / Gift Note (Optional)</label>
+                        <textarea id="checkoutNote" rows="2" placeholder="e.g. Wide feet fit, include gift box, call before delivery"></textarea>
+                    </div>
+
+                    <div style="margin-top:14px;">
+                        <label style="display:block; font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:8px;">Payment Method <span class="required">*</span></label>
+                        <div class="pay-methods-grid">
+                            <label id="payOptOnlineWrap" style="display:flex; align-items:center; gap:8px; padding:10px 12px; border:1.5px solid var(--primary); border-radius:var(--radius-sm); cursor:pointer; background:var(--primary-light);">
+                                <input type="radio" name="paymentMethod" value="ONLINE" id="payOptOnline" checked>
+                                <span style="font-size:13px;"><strong>Pay Online</strong><br><small style="color:var(--text-muted);">UPI / Card / Netbanking</small></span>
+                            </label>
+                            <label id="payOptCodWrap" style="display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--border-strong); border-radius:var(--radius-sm); cursor:pointer;">
+                                <input type="radio" name="paymentMethod" value="COD" id="payOptCod">
+                                <span style="font-size:13px;"><strong>Cash on Delivery</strong><br><small style="color:var(--text-muted);">Pay at doorstep</small></span>
+                            </label>
+                        </div>
+                        <p id="paymentModeHint" style="margin:8px 0 0 0; font-size:12px; color:var(--text-muted);"></p>
+                    </div>
+
+                    <button type="button" id="checkoutSubmitBtn" class="btn btn-dark" style="width:100%; margin-top:16px; padding:12px; font-size:14.5px;" onclick="submitOrderFromCart()">
+                        Proceed to Pay &amp; Place Order
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sandbox Test Payment Modal -->
+    <div class="modal-overlay" id="sandboxPaymentModal">
+        <div class="modal-content" style="max-width:440px;">
+            <div class="modal-header" style="background:var(--status-pending-bg);">
+                <h3>Sandbox Test Payment</h3>
+                <button type="button" class="modal-close" onclick="cancelSandboxPayment()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="alert-box alert-info" style="font-size:12.5px;">
+                    <span><strong>Test Mode Only:</strong> Razorpay live keys are not configured yet. No real money is charged.</span>
+                </div>
+                <p style="margin:0 0 6px 0; font-size:13.5px;">Checkout Ref: <strong id="sandboxCheckoutRef">—</strong></p>
+                <p style="margin:0 0 18px 0; font-family:var(--font-display); font-size:28px; color:var(--leather-dark);">Amount: <strong id="sandboxAmount">₹0</strong></p>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    <button type="button" class="btn btn-primary" id="sandboxPayBtn" onclick="confirmSandboxPayment()">Simulate Successful Payment</button>
+                    <button type="button" class="btn btn-secondary" onclick="cancelSandboxPayment()">Cancel Payment (Restore Stock)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Printable Order Receipt Modal -->
+    <div class="modal-overlay" id="receiptModal" onclick="if(event.target === this) closeReceiptModal();">
+        <div class="modal-content" style="max-width:600px;">
+            <div class="modal-header no-print">
+                <h3>Order Receipt</h3>
+                <button type="button" class="modal-close" onclick="closeReceiptModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="receiptBody">Loading receipt...</div>
+            <div class="no-print" style="padding:14px 24px; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:10px; background:#FCFAF7;">
+                <button type="button" class="btn btn-secondary" onclick="closeReceiptModal()">Close</button>
+                <button type="button" class="btn btn-dark" onclick="window.print()">Print / Save PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review Modal -->
+    <div class="modal-overlay" id="reviewModal" onclick="if(event.target === this) closeReviewModal();">
+        <div class="modal-content" style="max-width:460px;">
+            <div class="modal-header">
+                <h3>Rate Your Pair</h3>
+                <button type="button" class="modal-close" onclick="closeReviewModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="reviewProductLabel" style="margin:0 0 10px 0; font-weight:600; color:var(--leather-dark);"></p>
+                <div class="star-picker" id="starPicker">
+                    <button type="button" onclick="setReviewRating(1)">★</button>
+                    <button type="button" onclick="setReviewRating(2)">★</button>
+                    <button type="button" onclick="setReviewRating(3)">★</button>
+                    <button type="button" onclick="setReviewRating(4)">★</button>
+                    <button type="button" onclick="setReviewRating(5)">★</button>
+                </div>
+                <div class="form-group">
+                    <label>Your Review (Optional)</label>
+                    <textarea id="reviewComment" rows="3" placeholder="Share how the leather fit, finish, and comfort feel..."></textarea>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeReviewModal()">Cancel</button>
+                    <button type="button" class="btn btn-dark" id="submitReviewBtn" onclick="submitReview()">Publish Review</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- UK Size Chart Modal -->
+    <div class="modal-overlay" id="custSizeChartModal" role="dialog" aria-modal="true" aria-labelledby="custSizeChartTitle" onclick="if(event.target === this) closeCustSizeChart();">
+        <div class="modal-content" style="max-width:660px;">
+            <div class="modal-header">
+                <h3 id="custSizeChartTitle">UK / IND Size Guide &amp; Video Tutorial</h3>
+                <button type="button" class="modal-close" aria-label="Close size guide" onclick="closeCustSizeChart()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <video id="custSizeGuideVideo" controls playsinline preload="metadata" poster="assets/size-guide-poster.jpg" aria-label="Step-by-step foot measurement video guide" style="width:100%; aspect-ratio:16/9; border-radius:10px; border:1.5px solid #111113; display:block; background:#0B0B0D; margin-bottom:12px;">
+                    <source src="assets/size-guide.webm" type="video/webm">
+                    Your browser does not support HTML5 WebM video playback. Follow the steps below to measure your foot.
+                </video>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:8px; margin-bottom:12px;">
+                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:#E25B25; font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 1</strong>Paper flat against wall.</div>
+                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:#E25B25; font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 2</strong>Mark longest toe tip.</div>
+                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:#E25B25; font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 3</strong>Measure wall to mark (cm).</div>
+                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:#E25B25; font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 4</strong>Match UK size below.</div>
+                </div>
+                <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px 0;">
+                    Handmade leather softens and molds naturally with wear. If between sizes, choose the larger size.
+                </p>
+                <table>
+                    <thead><tr><th>UK / IND</th><th>Foot Length (cm)</th><th>Inches</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>UK 5</strong></td><td>24.0 cm</td><td>9.4 in</td></tr>
+                        <tr><td><strong>UK 6</strong></td><td>24.8 cm</td><td>9.8 in</td></tr>
+                        <tr><td><strong>UK 7</strong></td><td>25.7 cm</td><td>10.1 in</td></tr>
+                        <tr><td><strong>UK 8</strong></td><td>26.5 cm</td><td>10.4 in</td></tr>
+                        <tr><td><strong>UK 9</strong></td><td>27.3 cm</td><td>10.8 in</td></tr>
+                        <tr><td><strong>UK 10</strong></td><td>28.2 cm</td><td>11.1 in</td></tr>
+                        <tr><td><strong>UK 11</strong></td><td>29.0 cm</td><td>11.4 in</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>&copy; 2026 Sanand Kolhapuri Footwear &middot; Kolhapur, Maharashtra</span>
+            <div>
+                <a href="policies.html#shipping">Shipping</a>
+                <a href="policies.html#refunds">Returns &amp; Refunds</a>
+                <a href="policies.html#privacy">Privacy</a>
+                <a href="policies.html#terms">Terms</a>
+                <a href="policies.html#contact">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/icons.js"></script>
+    <script src="js/customer.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if (Auth.protectRoute(["CUSTOMER"])) {
+                initCustomerDashboard();
+            }
+        });
+    </script>
+</body>
+
+</html>

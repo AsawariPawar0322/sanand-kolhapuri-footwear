@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArtisanOS - Products</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Top Artisan Header -->
+    <header>
+        <div class="brand-wrapper">
+            <div class="brand-icon"></div>
+            <div>
+                <p class="brand-title">ArtisanOS</p>
+                <p class="brand-subtitle">Kolhapuri Chappal Artisan Management System</p>
+            </div>
+        </div>
+        <div class="artisan-badge">
+            <span> Kolhapur Workshop</span>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- Sidebar Navigation -->
+        <nav>
+            <a href="dashboard-owner.html"><span>📊</span> Dashboard</a>
+            <a href="order.html"><span>📦</span> Orders</a>
+            <a href="products.html" class="active"><span>👡</span> Products</a>
+            <a href="inventory.html"><span>🧵</span> Inventory</a>
+            <a href="production.html"><span>🔨</span> Production</a>
+            <a href="deliveries.html"><span>🚚</span> Deliveries</a>
+            <a href="customers.html"><span>👥</span> Customers</a>
+            <a href="analytics.html"><span>📈</span> Analytics & AI</a>
+            <a href="javascript:void(0)" onclick="Auth.logout()" style="margin-top: auto; color: #ffa39e;"><span>🚪</span> Logout</a>
+        </nav>
+
+        <main>
+            <h1>Products</h1>
+
+            <div class="dashboard-intro">
+                <h2>Product Management</h2>
+                <p>Manage Kolhapuri Chappal designs, prices, and available stock.</p>
+            </div>
+
+            <div class="form-card">
+                <div class="form-header">
+                    <h2>Add New Product</h2>
+                    <p class="subtitle">Register a new Kolhapuri Chappal design or model</p>
+                </div>
+
+                <div class="product-form">
+                    <div class="form-group">
+                        <label for="productName">Product Name</label>
+                        <input type="text" id="productName" placeholder="e.g. Traditional Bota">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productCategory">Category</label>
+                        <input type="text" id="productCategory" placeholder="e.g. Classic Men">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productPrice">Price (₹)</label>
+                        <input type="number" id="productPrice" placeholder="e.g. 1499">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productStock">Stock Quantity</label>
+                        <input type="number" id="productStock" placeholder="Available pairs">
+                    </div>
+
+                    <div class="form-actions" style="margin-top: 0; padding-top: 0; border-top: none;">
+                        <button type="button" class="btn btn-primary" onclick="addProduct()">
+                            Add Product
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <h2>Available Products</h2>
+            <div id="productList" class="product-container">
+                <!-- Products rendered here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Application Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/icons.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            if (Auth.protectRoute(["OWNER"])) {
+                await loadLiveProducts();
+            }
+        });
+
+        async function loadLiveProducts() {
+            try {
+                const list = await API.getOwnerProducts();
+                const container = document.getElementById("productList");
+                if (!container) return;
+
+                container.innerHTML = "";
+                list.forEach(p => {
+                    const card = document.createElement("div");
+                    card.className = "product-card";
+                    card.innerHTML = `
+                        <h3>${p.name}</h3>
+                        <p>Category: ${p.category || 'Traditional'}</p>
+                        <p>Material: ${p.material || 'Buff Leather'}</p>
+                        <p class="product-price">₹${p.price}</p>
+                        <p>Stock: ${p.stock > 0 ? `${p.stock} pairs` : '<span style="color:#cf1322">Out of Stock</span>'}</p>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (err) {
+                console.warn("Could not load products from API:", err);
+            }
+        }
+
+        // Override addProduct to save to backend API
+        const originalAddProduct = window.addProduct;
+        window.addProduct = async function() {
+            const name = document.getElementById("productName")?.value.trim();
+            const category = document.getElementById("productCategory")?.value.trim();
+            const price = parseFloat(document.getElementById("productPrice")?.value);
+            const stock = parseInt(document.getElementById("productStock")?.value, 10);
+
+            if (!name || isNaN(price) || isNaN(stock)) {
+                alert("Please fill all required product fields.");
+                return;
+            }
+
+            try {
+                await API.createProduct({
+                    name,
+                    design: name,
+                    category: category || "Men Traditional",
+                    price,
+                    stock,
+                    material: "Buff Leather"
+                });
+                alert(`Product "${name}" registered successfully!`);
+                document.getElementById("productName").value = "";
+                document.getElementById("productCategory").value = "";
+                document.getElementById("productPrice").value = "";
+                document.getElementById("productStock").value = "";
+                await loadLiveProducts();
+            } catch (err) {
+                alert(err.message || "Failed to add product.");
+            }
+        };
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Handcrafted Kolhapuri chappals directly from Bhanudas's Kolhapur workshop. Vegetable-tanned buff leather, live Sole/Patta/Stitch color customization, Razorpay &amp; COD checkout, and live order tracking.">
+    <meta name="theme-color" content="#0B0B0D">
+    <meta property="og:title" content="Sanand Kolhapuri Footwear — Handcrafted Kolhapuri Chappals">
+    <meta property="og:description"
+        content="Authentic vegetable-tanned Kolhapuri chappals handcrafted in Kolhapur with live color customization and doorstep delivery.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="assets/classic-kolhapuri.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <title>Sanand Kolhapuri Footwear — Handcrafted Kolhapuri Chappals</title>
+    <link rel="icon" type="image/svg+xml" href="assets/logo-sanand-icon.svg">
+    <link rel="stylesheet" href="storefront.css">
+</head>
+
+<body class="storefront-body">
+    <a href="#main-content" class="sf-skip-link">Skip to main content</a>
+
+    <!-- Minimal Brutalist Single-Row Nav (Matches Reel) -->
+    <header class="sf-nav">
+        <a href="index.html" class="sf-brand" aria-label="Sanand Kolhapuri Footwear">
+            <img src="assets/logo-sanand.svg" alt="Sanand Kolhapuri Footwear"
+                style="height: 46px; width: auto; display: block;">
+        </a>
+        <nav class="sf-links">
+            <a href="#spotlight">Pair</a>
+            <a href="#anatomy">Craft</a>
+            <a href="#lineup">Line</a>
+            <a href="#walk">Walk</a>
+            <a href="#wall">Wall</a>
+            <a href="#portraits">Portraits</a>
+            <a href="#stories">Stories</a>
+        </nav>
+        <div class="sf-nav-actions">
+            <a href="login.html" class="sf-btn-pill sf-signin-desktop">Sign In</a>
+            <a href="dashboard-customer.html" class="sf-btn-pill sf-btn-solid">Cart (<span
+                    id="navCartCount">0</span>)</a>
+            <button type="button" class="sf-menu-toggle" id="sfMenuToggle" aria-label="Open menu"
+                aria-expanded="false" aria-controls="sfMobileNav" onclick="toggleMobileNav()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <nav class="sf-mobile-drawer" id="sfMobileNav" aria-label="Mobile navigation">
+        <a href="#spotlight" onclick="closeMobileNav()">Pair</a>
+        <a href="#anatomy" onclick="closeMobileNav()">Craft</a>
+        <a href="#lineup" onclick="closeMobileNav()">Line</a>
+        <a href="#walk" onclick="closeMobileNav()">Walk</a>
+        <a href="#wall" onclick="closeMobileNav()">Wall</a>
+        <a href="#portraits" onclick="closeMobileNav()">Portraits</a>
+        <a href="#stories" onclick="closeMobileNav()">Stories</a>
+        <a href="login.html" onclick="closeMobileNav()">Sign In / Register</a>
+        <a href="policies.html" onclick="closeMobileNav()">Policies &amp; Care</a>
+    </nav>
+
+    <main id="main-content">
+        <!-- SECTION 1: DARK SPOTLIGHT HALO HERO (COLOR-MORPHING) -->
+        <section id="spotlight" class="sf-hero">
+            <div class="sf-hero-orb" id="heroOrb"></div>
+            <div class="sf-hero-grid">
+                <div>
+                    <span class="sf-hero-kicker" id="heroKicker">Classic Kolhapuri</span>
+                    <h1 class="sf-hero-title" id="heroHeadline">
+                        HAND<span>STITCHED.</span>
+                    </h1>
+                    <p class="sf-hero-sub" id="heroSub">
+                        Vegetable-tanned buffalo hide cut, braided, and beeswax-finished directly in Bhanudas's Kolhapur
+                        workshop.
+                    </p>
+                    <div class="sf-hero-cta">
+                        <a href="product.html?id=1" id="heroCta" class="sf-btn-pill sf-btn-accent"
+                            style="padding:12px 26px; font-size:13px;">Shop Now</a>
+                        <span class="sf-hero-price" id="heroPrice">₹1,299</span>
+                    </div>
+                </div>
+                <div class="sf-hero-stage" id="heroStage">
+                    <div class="sf-hero-card" id="heroCard">
+                        <img id="heroImg" src="assets/classic-kolhapuri.jpg" alt="Classic Kolhapuri Chappal">
+                        <span class="sf-hero-card-tag" id="heroStockTag">Handcrafted in Kolhapur</span>
+                    </div>
+                </div>
+            </div>
+            <div class="sf-hero-controls">
+                <button type="button" class="sf-arrow-mini" aria-label="Previous pair"
+                    onclick="stepHero(-1)">&#8592;</button>
+                <div id="heroDots" style="display:flex; align-items:center; gap:8px;"></div>
+                <button type="button" class="sf-arrow-mini" aria-label="Next pair"
+                    onclick="stepHero(1)">&#8594;</button>
+            </div>
+        </section>
+
+        <!-- SECTION 2: INTERACTIVE ANATOMY / LAYER & WORKSHOP BOX STAGE -->
+        <section id="anatomy" class="sf-anatomy sf-reveal">
+            <div class="sf-anatomy-inner">
+                <div>
+                    <h2 class="sf-anatomy-title" id="anatTitle">Classic</h2>
+                    <button type="button" class="sf-spec-btn active" onclick="focusLayer('upper', this)">
+                        <strong>Upper Strap</strong>
+                        <small>Hand-braided vegetable-tanned buff leather that molds cleanly to your arch.</small>
+                    </button>
+                    <button type="button" class="sf-spec-btn" onclick="focusLayer('footbed', this)">
+                        <strong>Footbed</strong>
+                        <small>Contoured natural leather insole that softens and darkens richly with wear.</small>
+                    </button>
+                    <button type="button" class="sf-spec-btn" onclick="focusLayer('sole', this)">
+                        <strong>Sole</strong>
+                        <small>Layered hide hand-stitched with waxed cotton cord — built to be resoled.</small>
+                    </button>
+                </div>
+
+                <div class="sf-stage-center" id="anatStage">
+                    <div class="sf-pedestal">
+                        <div class="sf-disc" id="anatDisc"></div>
+                        <div class="sf-layer-stack">
+                            <div class="sf-layer-plate sf-layer-sole">Hand-Stitched Leather Sole</div>
+                            <div class="sf-layer-plate sf-layer-mid">Natural Vegetable-Tanned Footbed</div>
+                            <div class="sf-layer-plate sf-layer-top">
+                                <img id="anatImg" src="assets/classic-kolhapuri.jpg" alt="Craft Anatomy">
+                            </div>
+                        </div>
+                        <div class="sf-box-reveal" id="anatBox">
+                            <div class="sf-box-lid" id="anatBoxTitle">CLASSIC</div>
+                            <small style="letter-spacing:0.16em; text-transform:uppercase; opacity:0.9;">Hand-Packed in
+                                Kolhapur</small>
+                        </div>
+                    </div>
+                    <div class="sf-stage-toggles">
+                        <button type="button" class="sf-btn-pill" id="btnToggleExplode"
+                            onclick="toggleExplode()">Explode
+                            Layers</button>
+                        <button type="button" class="sf-btn-pill" id="btnToggleBox" onclick="toggleBox()">Open
+                            Box</button>
+                    </div>
+                </div>
+
+                <div class="sf-right-buy">
+                    <div style="font-size:11px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--sf-muted); margin-bottom:6px;"
+                        id="anatCategory">Men Traditional</div>
+                    <p class="sf-right-price" id="anatPrice">₹1,299</p>
+                    <div style="font-size:12px; color:var(--sf-muted); margin-bottom:4px;">Select Size (UK / IND)</div>
+                    <div class="sf-size-mini-row" id="anatSizes"></div>
+                    <button type="button" class="sf-btn-pill sf-btn-solid" style="width:100%; padding:12px;"
+                        id="anatAddBtn" onclick="quickAddAnatomy()">Add to Bag</button>
+                    <p id="anatNote" style="font-size:12px; color:var(--sf-muted); margin:14px 0 0 0; line-height:1.5;">
+                        Click <strong>Explode Layers</strong> to inspect sole, footbed, and braided upper construction,
+                        or
+                        <strong>Open Box</strong> to preview the workshop parcel.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: OVERSIZED WORDMARK 3D CAROUSEL ("LINE") -->
+        <section id="lineup" class="sf-carousel sf-reveal">
+            <h2 class="sf-carousel-bg-word" id="carWord">SHAHU</h2>
+            <div class="sf-carousel-track">
+                <div class="sf-car-side left" onclick="stepCarousel(-1)">
+                    <img id="carPrevImg" src="assets/classic-kolhapuri.jpg" alt="Previous pair">
+                </div>
+                <div class="sf-car-main">
+                    <img id="carMainImg" src="assets/royal-shahu.jpg" alt="Featured pair">
+                </div>
+                <div class="sf-car-side right" onclick="stepCarousel(1)">
+                    <img id="carNextImg" src="assets/mojari-handcrafted.jpg" alt="Next pair">
+                </div>
+            </div>
+            <div class="sf-car-meta">
+                <div>
+                    <div style="font-size:11px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--sf-muted);"
+                        id="carCat">Premium Luxury</div>
+                    <div class="sf-car-price" id="carPrice">₹1,899</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <button type="button" class="sf-btn-pill" onclick="stepCarousel(-1)">&#8592; Prev</button>
+                    <button type="button" class="sf-btn-pill" onclick="stepCarousel(1)">Next &#8594;</button>
+                    <a href="product.html?id=3" id="carLink" class="sf-btn-pill sf-btn-solid">View Pair</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: BOLD KINETIC STATEMENT BANNER ("WALK IT IN.") -->
+        <section id="walk" class="sf-statement sf-reveal">
+            <div class="sf-statement-inner">
+                <h2>WALK<br>IT IN.</h2>
+                <div class="sf-statement-pair">
+                    <img src="assets/traditional-bota.jpg" alt="Traditional Leather Bota">
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: CLEAN STUDIO PRODUCT WALL ("WALL") -->
+        <section id="wall" class="sf-wall sf-reveal">
+            <div class="sf-section-bar">
+                <h2>The Full Wall</h2>
+                <a href="dashboard-customer.html" class="sf-btn-pill sf-btn-solid">Open Cart &amp; Orders</a>
+            </div>
+            <div class="sf-wall-toolbar">
+                <div class="sf-filter-row" id="wallFilters">
+                    <button type="button" class="sf-filter-chip active" onclick="setWallCat('all', this)">All</button>
+                    <button type="button" class="sf-filter-chip"
+                        onclick="setWallCat('Men Traditional', this)">Traditional</button>
+                    <button type="button" class="sf-filter-chip"
+                        onclick="setWallCat('Men Heritage', this)">Heritage</button>
+                    <button type="button" class="sf-filter-chip" onclick="setWallCat('Premium Luxury', this)">Royal
+                        Shahu</button>
+                    <button type="button" class="sf-filter-chip"
+                        onclick="setWallCat('Festive / Wedding', this)">Mojari</button>
+                    <button type="button" class="sf-filter-chip"
+                        onclick="setWallCat('Unisex Casual', this)">Everyday</button>
+                </div>
+                <input type="text" id="wallSearch" class="sf-search" placeholder="Search leather or motif..."
+                    oninput="renderWall()">
+            </div>
+            <div class="sf-wall-grid" id="wallGrid">
+                <div style="grid-column:1/-1; text-align:center; padding:48px; color:var(--sf-muted);">Loading live
+                    workshop
+                    stock...</div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: ARCHED "FAMILY PORTRAITS" GALLERY -->
+        <section id="portraits" class="sf-portraits sf-reveal">
+            <div class="sf-portraits-inner">
+                <div class="sf-section-bar">
+                    <h2>Family Portraits</h2>
+                    <span style="font-size:12.5px; color:var(--sf-muted);">Four icons straight off the Kolhapur
+                        bench</span>
+                </div>
+                <div class="sf-arch-grid" id="portraitGrid"></div>
+            </div>
+        </section>
+
+        <!-- SECTION 7: WORKSHOP JOURNAL ("KEPT IN A WORKSHOP") -->
+        <section id="stories" class="sf-journal sf-reveal">
+            <div class="sf-journal-inner">
+                <div class="sf-section-bar">
+                    <h2>Kept in a Workshop</h2>
+                    <span style="font-size:12.5px; color:var(--sf-muted);">Click any card for Bhanudas's craft
+                        notes</span>
+                </div>
+                <div class="sf-journal-strip">
+                    <article class="sf-story-card" onclick="openStory(0)">
+                        <div class="sf-story-band" style="background:#C82822;">Why raw hide molds to your foot</div>
+                        <div class="sf-story-body">Genuine vegetable-tanned leather begins structured and gradually
+                            conforms
+                            to your unique footprint within a week of wear.</div>
+                    </article>
+                    <article class="sf-story-card" onclick="openStory(1)">
+                        <div class="sf-story-band" style="background:#1F5A9C;">How we hand-stitch every sole</div>
+                        <div class="sf-story-body">Waxed cotton cord binds the upper strap directly through thick
+                            layered
+                            buff hide — no shortcuts, built to last for years.</div>
+                    </article>
+                    <article class="sf-story-card" onclick="openStory(2)">
+                        <div class="sf-story-band" style="background:#B5893D;">Beeswax care &amp; monsoon rituals</div>
+                        <div class="sf-story-body">Keep pairs away from soaking water, air-dry in shade, and rub in a
+                            touch
+                            of natural wax to deepen the honey-tan patina.</div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- SECTION 8: GIANT CLOSING WORDMARK + PORTAL & POLICY LINKS -->
+    <footer class="sf-closing">
+        <img src="assets/logo-sanand-light.svg" alt="Sanand Kolhapuri Footwear"
+            style="height: 92px; width: auto; margin: 0 auto 14px auto; display: block;">
+        <div style="font-size:12px; letter-spacing:0.2em; text-transform:uppercase; color:rgba(255,255,255,0.7);">New
+            pairs, direct from workbench</div>
+        <div class="sf-closing-word">KOLHAPUR</div>
+        <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+            <a href="login.html?tab=register" class="sf-btn-pill sf-btn-accent" style="padding:12px 26px;">Create
+                Customer Account</a>
+            <a href="dashboard-customer.html" class="sf-btn-pill"
+                style="border-color:rgba(255,255,255,0.5); color:#FFFFFF; padding:12px 24px;">Track My Orders</a>
+        </div>
+        <div class="sf-closing-links">
+            <div>&copy; 2026 Sanand Kolhapuri Footwear &middot; Kolhapur, Maharashtra</div>
+            <div>
+                <a href="login.html?role=OWNER">Owner Portal</a>
+                <a href="login.html?role=DELIVERY_MAN">Delivery Portal</a>
+                <a href="policies.html#shipping">Shipping</a>
+                <a href="policies.html#refunds">Refunds</a>
+                <a href="policies.html#privacy">Privacy</a>
+                <a href="policies.html#terms">Terms</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Story Reader Modal -->
+    <div id="storyModal" class="sf-modal-bg" onclick="if(event.target === this) closeStory();">
+        <div class="sf-modal-box">
+            <button type="button" onclick="closeStory()"
+                style="position:absolute; top:14px; right:16px; background:none; border:none; font-size:26px; cursor:pointer;">&times;</button>
+            <div
+                style="font-size:11px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--sf-accent); margin-bottom:6px;">
+                Workshop Notes</div>
+            <h3 id="storyTitle"
+                style="font-family:var(--sf-display); font-size:32px; text-transform:uppercase; margin:0 0 12px 0; line-height:1;">
+            </h3>
+            <p id="storyBody" style="font-size:14.5px; line-height:1.7; color:var(--sf-muted); margin:0 0 20px 0;"></p>
+            <button type="button" class="sf-btn-pill sf-btn-solid" onclick="closeStory()">Back to Store</button>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        const THEMES = [
+            { accent: "#E25B25", glow: "rgba(226,91,37,0.85)", line1: "HAND", line2: "STITCHED.", short: "CLASSIC" },
+            { accent: "#C82822", glow: "rgba(200,40,34,0.85)", line1: "HIDE.", line2: "SOUL. CRAFT.", short: "BOTA" },
+            { accent: "#C99A3B", glow: "rgba(201,154,59,0.85)", line1: "BUILT TO", line2: "OUTLAST.", short: "SHAHU" },
+            { accent: "#D45A76", glow: "rgba(212,90,118,0.82)", line1: "FESTIVE", line2: "STRIDE.", short: "MOJARI" },
+            { accent: "#5C8AB5", glow: "rgba(92,138,181,0.82)", line1: "BRAIDED", line2: "ANTIQUE.", short: "KAPASHI" },
+            { accent: "#32979E", glow: "rgba(50,151,158,0.82)", line1: "LIGHT ON", line2: "FEET.", short: "OPEN TOE" }
+        ];
+
+        const STORIES = [
+            {
+                title: "Why raw hide molds to your foot",
+                body: "Unlike synthetic foam sandals that flatten out, genuine vegetable-tanned buffalo hide warms with your body temperature and relaxes precisely along your pressure points. After 5–7 wears, the footbed mirrors your stride and develops a rich amber sheen."
+            },
+            {
+                title: "How we hand-stitch every sole",
+                body: "In Bhanudas's Kolhapur workshop, every pair begins by cutting matching upper straps and dense sole layers from a single hide lot. Waxed cotton thread is pulled tightly through hand-punched channels so the sole stays flexible, silent, and repairable for decades."
+            },
+            {
+                title: "Beeswax care & monsoon rituals",
+                body: "Avoid soaking Kolhapuri leather in standing rainwater. If damp, wipe gently with a dry cotton cloth and let air-dry in shade (never in direct sun). Once a month, massage a small dab of natural beeswax polish or almond oil into the braided straps."
+            }
+        ];
+
+        const ARCH_COLORS = ["#C83E2B", "#D2962A", "#1F5A9C", "#2E6F52"];
+
+        let catalog = [];
+        let heroIdx = 0;
+        let carIdx = 2;
+        let anatSelectedSize = "8";
+        let wallCat = "all";
+        let heroTimer = null;
+
+        const esc = (t) => String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const fmt = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            setupParallaxTilt();
+            setupScrollReveal();
+            try {
+                catalog = await API.getCustomerProducts();
+            } catch (e) {
+                catalog = [];
+            }
+
+            if (catalog.length > 0) {
+                carIdx = Math.min(2, catalog.length - 1);
+                buildHeroDots();
+                applyHero(0);
+                applyCarousel(carIdx);
+                renderWall();
+                renderPortraits();
+                startHeroAutoCycle();
+            }
+        });
+
+        function buildHeroDots() {
+            const wrap = document.getElementById("heroDots");
+            wrap.innerHTML = catalog.map((_, i) =>
+                `<button type="button" class="sf-dot ${i === 0 ? 'active' : ''}" aria-label="Show pair ${i + 1}" onclick="applyHero(${i}); restartHeroTimer();"></button>`
+            ).join("");
+        }
+
+        function applyHero(index) {
+            if (!catalog.length) return;
+            heroIdx = (index + catalog.length) % catalog.length;
+            const p = catalog[heroIdx];
+            const theme = THEMES[heroIdx % THEMES.length];
+
+            document.documentElement.style.setProperty("--sf-accent", theme.accent);
+            document.documentElement.style.setProperty("--sf-glow", theme.glow);
+
+            document.getElementById("heroKicker").textContent = `${p.category} · ${p.name}`;
+            document.getElementById("heroHeadline").innerHTML = `${esc(theme.line1)}<span>${esc(theme.line2)}</span>`;
+            document.getElementById("heroSub").textContent = p.description || "Authentic vegetable-tanned Kolhapuri chappal crafted by Bhanudas.";
+            document.getElementById("heroPrice").textContent = fmt(p.price);
+            document.getElementById("heroCta").href = `product.html?id=${p.id}`;
+            document.getElementById("heroImg").src = p.image_url || "assets/classic-kolhapuri.jpg";
+            document.getElementById("heroImg").alt = p.name;
+            document.getElementById("heroStockTag").textContent = p.stock > 0 ? `${p.stock} pairs ready in Kolhapur` : "Made to order / restocking";
+
+            document.querySelectorAll("#heroDots .sf-dot").forEach((d, i) => d.classList.toggle("active", i === heroIdx));
+            syncAnatomy(p, theme);
+        }
+
+        function syncAnatomy(p, theme) {
+            document.getElementById("anatTitle").textContent = theme.short;
+            document.getElementById("anatBoxTitle").textContent = theme.short;
+            document.getElementById("anatImg").src = p.image_url || "assets/classic-kolhapuri.jpg";
+            document.getElementById("anatCategory").textContent = p.category;
+            document.getElementById("anatPrice").textContent = fmt(p.price);
+            document.getElementById("anatAddBtn").disabled = p.stock <= 0;
+            document.getElementById("anatAddBtn").textContent = p.stock > 0 ? "Add to Bag" : "Out of Stock";
+
+            const sizes = (p.available_sizes || "7,8,9,10").split(",").map(s => s.trim()).filter(Boolean);
+            anatSelectedSize = sizes[0] || "8";
+            document.getElementById("anatSizes").innerHTML = sizes.map(s =>
+                `<button type="button" class="sf-size-chip ${s === anatSelectedSize ? 'selected' : ''}" onclick="pickAnatSize('${esc(s)}', this)">${esc(s)}</button>`
+            ).join("");
+        }
+
+        function pickAnatSize(sz, btn) {
+            anatSelectedSize = sz;
+            document.querySelectorAll("#anatSizes .sf-size-chip").forEach(b => b.classList.remove("selected"));
+            btn.classList.add("selected");
+        }
+
+        function quickAddAnatomy() {
+            const p = catalog[heroIdx];
+            if (!p || p.stock <= 0) return;
+            sessionStorage.setItem("artisanos_pending_item", JSON.stringify({
+                productId: p.id,
+                productName: p.name,
+                size: anatSelectedSize,
+                quantity: 1,
+                price: p.price,
+                maxStock: p.stock,
+                buyNow: true
+            }));
+            window.location.href = (Auth.isAuthenticated() && Auth.getRole() === "CUSTOMER")
+                ? "dashboard-customer.html"
+                : "login.html?tab=register";
+        }
+
+        function focusLayer(layer, btn) {
+            document.querySelectorAll(".sf-spec-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            const stage = document.getElementById("anatStage");
+            stage.classList.remove("is-boxed");
+            stage.classList.add("is-exploded");
+            document.getElementById("btnToggleExplode").textContent = "Collapse Layers";
+            document.getElementById("btnToggleBox").textContent = "Open Box";
+            const notes = {
+                upper: "Upper Strap: hand-cut buff hide with traditional braiding that molds smoothly over your instep.",
+                footbed: "Footbed: vegetable-tanned natural leather cushion that deepens into a honey patina.",
+                sole: "Sole: dense multi-layer hide stitched with waxed cotton cord so it stays flexible and resoleable."
+            };
+            document.getElementById("anatNote").textContent = notes[layer] || "";
+        }
+
+        function toggleExplode() {
+            const stage = document.getElementById("anatStage");
+            stage.classList.remove("is-boxed");
+            const exploded = stage.classList.toggle("is-exploded");
+            document.getElementById("btnToggleExplode").textContent = exploded ? "Collapse Layers" : "Explode Layers";
+            document.getElementById("btnToggleBox").textContent = "Open Box";
+        }
+
+        function toggleBox() {
+            const stage = document.getElementById("anatStage");
+            stage.classList.remove("is-exploded");
+            const boxed = stage.classList.toggle("is-boxed");
+            document.getElementById("btnToggleBox").textContent = boxed ? "Show Pair" : "Open Box";
+            document.getElementById("btnToggleExplode").textContent = "Explode Layers";
+        }
+
+        function stepHero(delta) {
+            applyHero(heroIdx + delta);
+            restartHeroTimer();
+        }
+
+        function startHeroAutoCycle() {
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            heroTimer = setInterval(() => {
+                if (document.visibilityState === "visible" && window.scrollY < 500) {
+                    applyHero(heroIdx + 1);
+                }
+            }, 6500);
+        }
+
+        function restartHeroTimer() {
+            if (heroTimer) clearInterval(heroTimer);
+            startHeroAutoCycle();
+        }
+
+        function applyCarousel(index) {
+            if (!catalog.length) return;
+            carIdx = (index + catalog.length) % catalog.length;
+            const prev = catalog[(carIdx - 1 + catalog.length) % catalog.length];
+            const cur = catalog[carIdx];
+            const next = catalog[(carIdx + 1) % catalog.length];
+            const theme = THEMES[carIdx % THEMES.length];
+
+            const wordEl = document.getElementById("carWord");
+            wordEl.textContent = theme.short;
+            wordEl.style.color = theme.accent;
+
+            document.getElementById("carPrevImg").src = prev.image_url || "assets/classic-kolhapuri.jpg";
+            document.getElementById("carMainImg").src = cur.image_url || "assets/royal-shahu.jpg";
+            document.getElementById("carNextImg").src = next.image_url || "assets/mojari-handcrafted.jpg";
+            document.getElementById("carCat").textContent = `${cur.category} · ${cur.name}`;
+            document.getElementById("carPrice").textContent = fmt(cur.price);
+            document.getElementById("carLink").href = `product.html?id=${cur.id}`;
+        }
+
+        function stepCarousel(delta) {
+            applyCarousel(carIdx + delta);
+        }
+
+        function setWallCat(cat, btn) {
+            wallCat = cat;
+            document.querySelectorAll("#wallFilters .sf-filter-chip").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            renderWall();
+        }
+
+        function renderWall() {
+            const grid = document.getElementById("wallGrid");
+            const q = (document.getElementById("wallSearch")?.value || "").trim().toLowerCase();
+            let list = catalog;
+            if (wallCat !== "all") list = list.filter(p => p.category === wallCat);
+            if (q) list = list.filter(p => p.name.toLowerCase().includes(q) || (p.design || "").toLowerCase().includes(q) || (p.material || "").toLowerCase().includes(q));
+            if (!list.length) {
+                grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px; color:var(--sf-muted);">No matching pairs found.</div>`;
+                return;
+            }
+            grid.innerHTML = list.map(p => {
+                const hasMrp = p.mrp && p.mrp > p.price;
+                return `
+                    <article class="sf-wall-card">
+                        <a href="product.html?id=${p.id}" class="sf-wall-img">
+                            <img src="${p.image_url || 'assets/classic-kolhapuri.jpg'}" alt="${esc(p.name)}" loading="lazy">
+                            <span class="sf-wall-tag">${esc(p.category)}</span>
+                        </a>
+                        <div class="sf-wall-body">
+                            <h3>${esc(p.name)}</h3>
+                            <div class="sf-wall-sub">${esc(p.material)} &middot; ${p.stock > 0 ? `${p.stock} in stock` : 'Out of stock'}</div>
+                            <div class="sf-wall-foot">
+                                <span>
+                                    <span class="sf-wall-price">${fmt(p.price)}</span>
+                                    ${hasMrp ? `<small style="text-decoration:line-through; color:var(--sf-muted); margin-left:4px;">${fmt(p.mrp)}</small>` : ""}
+                                </span>
+                                <a href="product.html?id=${p.id}" class="sf-btn-pill" style="padding:6px 14px; font-size:11px;">View Pair</a>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join("");
+        }
+
+        function renderPortraits() {
+            const grid = document.getElementById("portraitGrid");
+            const picks = catalog.slice(0, 4);
+            grid.innerHTML = picks.map((p, i) => `
+                <a href="product.html?id=${p.id}" class="sf-arch" style="--arch-color:${ARCH_COLORS[i % ARCH_COLORS.length]};">
+                    <div class="sf-arch-frame">
+                        <img src="${p.image_url || 'assets/classic-kolhapuri.jpg'}" alt="${esc(p.name)}" loading="lazy">
+                    </div>
+                    <strong>${esc(THEMES[i % THEMES.length].short)}</strong>
+                    <span>${esc(p.name)}</span>
+                </a>
+            `).join("");
+        }
+
+        function openStory(idx) {
+            const s = STORIES[idx];
+            if (!s) return;
+            document.getElementById("storyTitle").textContent = s.title;
+            document.getElementById("storyBody").textContent = s.body;
+            document.getElementById("storyModal").style.display = "flex";
+        }
+
+        function closeStory() {
+            document.getElementById("storyModal").style.display = "none";
+        }
+
+        function setupParallaxTilt() {
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            const hero = document.getElementById("spotlight");
+            const card = document.getElementById("heroCard");
+            if (!hero || !card) return;
+            hero.addEventListener("mousemove", (e) => {
+                const r = hero.getBoundingClientRect();
+                const nx = (e.clientX - r.left) / r.width - 0.5;
+                const ny = (e.clientY - r.top) / r.height - 0.5;
+                card.style.transform = `rotate(${(-4 + nx * 4).toFixed(2)}deg) rotateY(${(-8 + nx * 16).toFixed(2)}deg) rotateX(${(-ny * 10).toFixed(2)}deg)`;
+            });
+            hero.addEventListener("mouseleave", () => {
+                card.style.transform = "rotate(-4deg) rotateY(-8deg)";
+            });
+        }
+
+        function setupScrollReveal() {
+            const els = document.querySelectorAll(".sf-reveal");
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach(ent => {
+                    if (ent.isIntersecting) ent.target.classList.add("in-view");
+                });
+            }, { threshold: 0.12 });
+            els.forEach(el => io.observe(el));
+        }
+
+        function toggleMobileNav() {
+            const nav = document.getElementById("sfMobileNav");
+            const btn = document.getElementById("sfMenuToggle");
+            if (!nav || !btn) return;
+            const open = nav.classList.toggle("open");
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+
+        function closeMobileNav() {
+            const nav = document.getElementById("sfMobileNav");
+            const btn = document.getElementById("sfMenuToggle");
+            if (nav) nav.classList.remove("open");
+            if (btn) btn.setAttribute("aria-expanded", "false");
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowRight") stepCarousel(1);
+            if (e.key === "ArrowLeft") stepCarousel(-1);
+            if (e.key === "Escape") {
+                closeStory();
+                closeMobileNav();
+            }
+        });
+
+        window.addEventListener("resize", () => {
+            if (window.innerWidth > 980) closeMobileNav();
+        });
+    </script>
+</body>
+
+</html>

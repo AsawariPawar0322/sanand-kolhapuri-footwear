@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Allow: /product.html
+Allow: /policies.html
+Disallow: /api/
+Disallow: /dashboard-owner.html
+Disallow: /dashboard-delivery.html
+Disallow: /dashboard-customer.html
+Disallow: /production.html
+Disallow: /order.html
+Disallow: /products.html
+Disallow: /inventory.html
+Disallow: /deliveries.html
+Disallow: /customers.html
+Disallow: /analytics.html
+Disallow: /login.html
+Disallow: /test_orders.js

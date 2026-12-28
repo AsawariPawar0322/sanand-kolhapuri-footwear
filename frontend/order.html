@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArtisanOS — Incoming Customer Orders & Management</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .walkin-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 20px;
+            backdrop-filter: blur(3px);
+        }
+
+        .walkin-modal-content {
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 650px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            border: 1px solid var(--border-card);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Top Artisan Header -->
+    <header>
+        <div class="brand-wrapper">
+            <div class="brand-icon">👡</div>
+            <div>
+                <p class="brand-title">ArtisanOS</p>
+                <p class="brand-subtitle">Bhanudas's Kolhapuri Chappal Executive Control Center</p>
+            </div>
+        </div>
+        <div class="artisan-badge">
+            <span>Kolhapur Heritage Workshop</span>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- Sidebar Navigation -->
+        <nav>
+            <a href="dashboard-owner.html"><span>📊</span> Dashboard</a>
+            <a href="order.html" class="active"><span>📦</span> Orders</a>
+            <a href="products.html"><span>👡</span> Products</a>
+            <a href="inventory.html"><span>🧵</span> Inventory</a>
+            <a href="production.html"><span>🔨</span> Production</a>
+            <a href="deliveries.html"><span>🚚</span> Deliveries</a>
+            <a href="customers.html"><span>👥</span> Customers</a>
+            <a href="analytics.html"><span>📈</span> Analytics & AI</a>
+            <a href="javascript:void(0)" onclick="Auth.logout()" style="margin-top: auto; color: #ffa39e;"><span>🚪</span> Logout</a>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px;">
+                <div>
+                    <h1>Incoming Orders & Workshop Fulfillment</h1>
+                    <div class="dashboard-intro">
+                        <h2>Customer Order Stream</h2>
+                        <p>Receive and review orders placed by customers, approve designs for workbench crafting, or reject requests.</p>
+                    </div>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-secondary" onclick="openWalkinModal()">
+                        + Walk-in Workshop Order (Offline)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Feedback Alert -->
+            <div id="orderAlert" class="alert-box" style="display: none;"></div>
+
+            <!-- Dynamic Statistics Cards -->
+            <div class="order-summary-grid">
+                <div class="card">
+                    <h3>Incoming Pending</h3>
+                    <p class="order-number text-pending" id="pendingCount">0</p>
+                    <span class="stat-label">Awaiting Bhanudas's review</span>
+                </div>
+
+                <div class="card">
+                    <h3>In Production</h3>
+                    <p class="order-number text-production" id="productionCount">0</p>
+                    <span class="stat-label">Currently in stitching/shaping</span>
+                </div>
+
+                <div class="card">
+                    <h3>Completed</h3>
+                    <p class="order-number text-completed" id="completedCount">0</p>
+                    <span class="stat-label">Finished & dispatched</span>
+                </div>
+
+                <div class="card">
+                    <h3>Total Orders</h3>
+                    <p class="order-number" id="totalOrdersCount">0</p>
+                    <span class="stat-label">Lifetime orders received</span>
+                </div>
+            </div>
+
+            <!-- PROMINENT: INCOMING CUSTOMER ORDERS REVIEW STREAM -->
+            <div class="incoming-orders-box">
+                <div class="incoming-header">
+                    <div>
+                        <h2 style="margin: 0; color: #925400; font-size: 19px; display: flex; align-items: center; gap: 8px;">
+                            🔔 Incoming Customer Orders Awaiting Review
+                        </h2>
+                        <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-muted);">
+                            Review bespoke orders placed by online patrons and choose to Accept (send to workbench) or Reject.
+                        </p>
+                    </div>
+                    <span class="incoming-badge-count" id="incomingPendingBadge">0 PENDING</span>
+                </div>
+
+                <div id="incomingOrdersContainer">
+                    <div style="text-align: center; padding: 24px;" class="empty-state">
+                        Loading incoming customer orders...
+                    </div>
+                </div>
+            </div>
+
+            <!-- ALL WORKSHOP ORDERS TABLE CARD -->
+            <div class="table-card">
+                <div class="table-header">
+                    <div>
+                        <h2>All Workshop Orders</h2>
+                        <p class="subtitle">Complete history and active statuses of all orders</p>
+                    </div>
+                    <div class="table-controls">
+                        <div class="search-box">
+                            <input type="text" id="orderSearchInput" placeholder="🔍 Search customer or design..."
+                                oninput="handleSearchOrders()">
+                        </div>
+                        <div class="filter-pills">
+                            <button type="button" class="filter-pill active" onclick="filterByStatus('all', this)">All</button>
+                            <button type="button" class="filter-pill" onclick="filterByStatus('Pending', this)">Pending</button>
+                            <button type="button" class="filter-pill" onclick="filterByStatus('In Production', this)">In Production</button>
+                            <button type="button" class="filter-pill" onclick="filterByStatus('Completed', this)">Completed</button>
+                            <button type="button" class="filter-pill" onclick="filterByStatus('Cancelled', this)">Cancelled</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Customer</th>
+                                <th>Product / Design</th>
+                                <th>Size & Qty</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Quick Actions</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orderList">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Walk-in Offline Customer Modal (Optional) -->
+    <div class="walkin-modal" id="walkinModal">
+        <div class="walkin-modal-content">
+            <div class="modal-header">
+                <h3>Record Local Walk-in Order (Workshop)</h3>
+                <button type="button" class="modal-close" onclick="closeWalkinModal()">&times;</button>
+            </div>
+            <div style="padding: 20px 24px;">
+                <form id="walkinOrderForm" onsubmit="event.preventDefault(); submitWalkinOrder();">
+                    <div class="order-form" style="grid-template-columns: 1fr 1fr;">
+                        <div class="form-group">
+                            <label>Customer Name <span class="required">*</span></label>
+                            <input type="text" id="walkinCustomer" placeholder="e.g. Ramesh Patil" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Customer Phone</label>
+                            <input type="tel" id="walkinPhone" placeholder="+91 98220 00000">
+                        </div>
+                        <div class="form-group">
+                            <label>Chappal Design <span class="required">*</span></label>
+                            <input type="text" id="walkinProduct" placeholder="e.g. Classic Kolhapuri Chappal" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Size (UK/IND) <span class="required">*</span></label>
+                            <select id="walkinSize" required>
+                                <option value="6">Size 6</option>
+                                <option value="7">Size 7</option>
+                                <option value="8" selected>Size 8</option>
+                                <option value="9">Size 9</option>
+                                <option value="10">Size 10</option>
+                                <option value="11">Size 11</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Quantity <span class="required">*</span></label>
+                            <input type="number" id="walkinQuantity" min="1" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Unit Price (₹) <span class="required">*</span></label>
+                            <input type="number" id="walkinPrice" value="1299" required>
+                        </div>
+                    </div>
+                    <div class="form-actions" style="margin-top: 14px; border: none; padding-top: 0;">
+                        <button type="submit" class="btn btn-primary">Create Order</button>
+                        <button type="button" class="btn btn-secondary" onclick="closeWalkinModal()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/icons.js"></script>
+    <script>
+        let allOrdersCache = [];
+        let activeFilter = "all";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            if (Auth.protectRoute(["OWNER"])) {
+                await loadOwnerOrdersData();
+                // Real-time synchronization: poll order stream every 10 seconds when visible
+                setInterval(async () => {
+                    if (document.visibilityState === "visible") {
+                        await loadOwnerOrdersData();
+                    }
+                }, 10000);
+            }
+        });
+
+        async function loadOwnerOrdersData() {
+            try {
+                allOrdersCache = await API.getOwnerOrders("all");
+                updateStats(allOrdersCache);
+                renderIncomingPendingOrders(allOrdersCache);
+                renderOrdersTable(allOrdersCache);
+            } catch (err) {
+                console.error("Failed to load orders:", err);
+                showAlert("Failed to connect to backend orders stream.", "error");
+            }
+        }
+
+        function updateStats(orders) {
+            const pending = orders.filter(o => o.status === "Pending").length;
+            const production = orders.filter(o => o.status === "In Production").length;
+            const completed = orders.filter(o => o.status === "Completed" || o.status === "Delivered").length;
+            const total = orders.length;
+
+            const el = (id) => document.getElementById(id);
+            if (el("pendingCount")) el("pendingCount").textContent = pending;
+            if (el("productionCount")) el("productionCount").textContent = production;
+            if (el("completedCount")) el("completedCount").textContent = completed;
+            if (el("totalOrdersCount")) el("totalOrdersCount").textContent = total;
+            if (el("incomingPendingBadge")) el("incomingPendingBadge").textContent = `${pending} PENDING`;
+        }
+
+        // Render the Prominent Incoming Customer Orders Cards
+        function renderIncomingPendingOrders(orders) {
+            const container = document.getElementById("incomingOrdersContainer");
+            if (!container) return;
+
+            const pendingOrders = orders.filter(o => o.status === "Pending" && (o.payment_status === "Paid" || o.payment_status === "COD"));
+
+            if (pendingOrders.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 30px; background: #fffdfa; border-radius: var(--radius-sm); border: 1px dashed #ffd591;">
+                        <div style="font-size: 32px; margin-bottom: 6px;">🎉</div>
+                        <strong style="color: #237804; font-size: 15px;">No Pending Customer Orders!</strong>
+                        <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-muted);">
+                            All incoming customer requests have been processed. New orders placed by customers in their shopping dashboard will automatically appear here for your review.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = pendingOrders.map(order => {
+                const dateStr = order.created_at ? new Date(order.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "Recently";
+
+                return `
+                    <div class="incoming-order-card">
+                        <div style="flex: 1; min-width: 260px;">
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                                <span style="font-weight: 800; font-size: 15px; color: var(--leather-dark);">#${order.order_number}</span>
+                                <span class="badge badge-pending">Pending Review</span>
+                                <span class="badge ${order.payment_status === 'Paid' ? 'badge-completed' : 'badge-pending'}">${order.payment_status === 'Paid' ? '✅ Paid' : '💵 COD'}</span>
+                                <span style="font-size: 12px; color: var(--text-muted);">&bull; ${dateStr}</span>
+                            </div>
+                            <div style="font-size: 16px; font-weight: 700; color: var(--leather-dark); margin-bottom: 4px;">
+                                ${escapeHtml(order.product_name)}
+                            </div>
+                            <div style="font-size: 13px; color: var(--leather-dark); margin-bottom: 6px;">
+                                Size: <strong>${order.size} (UK/IND)</strong> &bull; Quantity: <strong>${order.quantity} pair${order.quantity > 1 ? 's' : ''}</strong> &bull; Amount: <strong>₹${order.total_amount.toLocaleString("en-IN")}</strong>
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-muted); background: rgba(0,0,0,0.03); padding: 6px 10px; border-radius: 4px;">
+                                👤 <strong>${escapeHtml(order.customer_name)}</strong> ${order.customer_phone ? `(📞 ${order.customer_phone})` : ''}<br>
+                                📍 Destination: ${escapeHtml(order.delivery_address || 'Workshop Pickup')}
+                            </div>
+                        </div>
+
+                        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px;">
+                            <button type="button" class="btn-accept-order" onclick="handleAcceptCustomerOrder(${order.id}, '${order.order_number}')">
+                                ✓ Accept & Send to Workbench
+                            </button>
+                            <button type="button" class="btn-reject-order" onclick="handleRejectCustomerOrder(${order.id}, '${order.order_number}')">
+                                ✗ Reject Order
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // Render the Full Orders Table
+        function renderOrdersTable(orders) {
+            const tbody = document.getElementById("orderList");
+            if (!tbody) return;
+
+            tbody.innerHTML = "";
+
+            let filtered = orders;
+            if (activeFilter !== "all") {
+                filtered = orders.filter(o => o.status === activeFilter);
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No orders found for this view.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach(order => {
+                const tr = document.createElement("tr");
+                const dateStr = order.created_at ? new Date(order.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—";
+
+                tr.innerHTML = `
+                    <td><strong>#${order.order_number}</strong></td>
+                    <td>
+                        <strong>${escapeHtml(order.customer_name)}</strong><br>
+                        <small style="color: var(--text-muted);">${order.customer_phone || ''}</small>
+                    </td>
+                    <td>${escapeHtml(order.product_name)}</td>
+                    <td>Size ${order.size} (${order.quantity} pr)</td>
+                    <td>
+                        <strong>₹${order.total_amount}</strong><br>
+                        <small style="font-weight: 600; color: ${order.payment_status === 'Paid' ? '#237804' : order.payment_status === 'COD' ? '#d46b08' : '#cf1322'};">
+                            ${order.payment_status === 'Paid' ? 'Paid' : order.payment_status === 'COD' ? 'COD' : escapeHtml(order.payment_status || 'Pending')}
+                        </small>
+                    </td>
+                    <td>
+                        <span class="badge ${getBadgeClass(order.status)}">
+                            ${getStatusIcon(order.status)} ${order.status}
+                        </span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                            ${order.status === "Pending" ? `
+                                <button type="button" class="btn btn-primary" style="font-size: 11px; padding: 4px 8px;"
+                                    onclick="handleAcceptCustomerOrder(${order.id}, '${order.order_number}')">
+                                    ✓ Accept
+                                </button>
+                                <button type="button" class="btn-reject-order" style="font-size: 11px; padding: 4px 8px;"
+                                    onclick="handleRejectCustomerOrder(${order.id}, '${order.order_number}')">
+                                    ✗ Reject
+                                </button>
+                            ` : `
+                                <select class="table-status-select" onchange="changeStatusDirectly(${order.id}, this.value)">
+                                    <option value="Confirmed" ${order.status === "Confirmed" ? "selected" : ""}>Confirmed</option>
+                                    <option value="In Production" ${order.status === "In Production" ? "selected" : ""}>In Production</option>
+                                    <option value="Ready for Dispatch" ${order.status === "Ready for Dispatch" ? "selected" : ""}>Ready for Dispatch</option>
+                                    <option value="Assigned to Delivery" ${order.status === "Assigned to Delivery" ? "selected" : ""}>Assigned to Delivery</option>
+                                    <option value="Out for Delivery" ${order.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
+                                    <option value="Delivered" ${order.status === "Delivered" ? "selected" : ""}>Delivered</option>
+                                    <option value="Cancelled" ${order.status === "Cancelled" ? "selected" : ""}>Cancelled</option>
+                                </select>
+                            `}
+                        </div>
+                    </td>
+                    <td>${dateStr}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Action: Accept Customer Order
+        async function handleAcceptCustomerOrder(orderId, orderNum) {
+            try {
+                await API.acceptOrder(orderId);
+                showAlert(`Order #${orderNum} has been accepted! Added to workbench production queue with raw materials allocated.`, "success");
+                await loadOwnerOrdersData();
+            } catch (err) {
+                showAlert(err.message || "Failed to accept order.", "error");
+            }
+        }
+
+        // Action: Reject Customer Order
+        async function handleRejectCustomerOrder(orderId, orderNum) {
+            if (!confirm(`Are you sure you want to reject customer order #${orderNum}? This will notify the customer.`)) {
+                return;
+            }
+
+            try {
+                await API.rejectOrder(orderId);
+                showAlert(`Order #${orderNum} has been rejected / cancelled.`, "info");
+                await loadOwnerOrdersData();
+            } catch (err) {
+                showAlert(err.message || "Failed to reject order.", "error");
+            }
+        }
+
+        async function changeStatusDirectly(orderId, newStatus) {
+            try {
+                await API.updateOrderStatus(orderId, newStatus);
+                showAlert(`Order status updated to '${newStatus}'.`, "success");
+                await loadOwnerOrdersData();
+            } catch (err) {
+                showAlert(err.message || "Failed to update status.", "error");
+            }
+        }
+
+        function filterByStatus(status, btn) {
+            activeFilter = status;
+            document.querySelectorAll(".filter-pill").forEach(b => b.classList.remove("active"));
+            if (btn) btn.classList.add("active");
+            renderOrdersTable(allOrdersCache);
+        }
+
+        function handleSearchOrders() {
+            const query = (document.getElementById("orderSearchInput")?.value || "").trim().toLowerCase();
+            if (!query) {
+                renderOrdersTable(allOrdersCache);
+                return;
+            }
+
+            const filtered = allOrdersCache.filter(o => 
+                o.order_number.toLowerCase().includes(query) ||
+                o.customer_name.toLowerCase().includes(query) ||
+                o.product_name.toLowerCase().includes(query) ||
+                o.status.toLowerCase().includes(query)
+            );
+            renderOrdersTable(filtered);
+        }
+
+        // Offline Walk-in Modal Handlers
+        function openWalkinModal() {
+            // Always initialize a completely fresh order state - never reuse old inputs
+            const form = document.getElementById("walkinOrderForm");
+            if (form) form.reset();
+            const cust = document.getElementById("walkinCustomer");
+            if (cust) { cust.value = ""; cust.focus(); }
+            const phone = document.getElementById("walkinPhone");
+            if (phone) phone.value = "";
+            const prod = document.getElementById("walkinProduct");
+            if (prod) prod.value = "";
+            const size = document.getElementById("walkinSize");
+            if (size) size.value = "8";
+            const qty = document.getElementById("walkinQuantity");
+            if (qty) qty.value = "1";
+            const price = document.getElementById("walkinPrice");
+            if (price) price.value = "1299";
+
+            document.getElementById("walkinModal").style.display = "flex";
+        }
+
+        function closeWalkinModal() {
+            const form = document.getElementById("walkinOrderForm");
+            if (form) form.reset();
+            document.getElementById("walkinModal").style.display = "none";
+        }
+
+        async function submitWalkinOrder() {
+            const customer = document.getElementById("walkinCustomer").value.trim();
+            const phone = document.getElementById("walkinPhone").value.trim();
+            const product = document.getElementById("walkinProduct").value.trim();
+            const size = document.getElementById("walkinSize").value;
+            const quantity = parseInt(document.getElementById("walkinQuantity").value, 10);
+            const price = parseFloat(document.getElementById("walkinPrice").value);
+
+            if (!customer || !product || isNaN(quantity) || quantity <= 0) {
+                showAlert("Please enter customer name, product design and valid quantity.", "error");
+                return;
+            }
+
+            const submitBtn = document.querySelector("#walkinOrderForm button[type='submit']");
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Creating Order...";
+            }
+
+            try {
+                const created = await API.createOwnerOrder({
+                    customer_name: customer,
+                    customer_phone: phone,
+                    delivery_address: "Kolhapur Workshop Walk-in Pickup",
+                    product_name: product,
+                    size: size,
+                    quantity: quantity,
+                    unit_price: price,
+                    status: "In Production"
+                });
+
+                closeWalkinModal();
+                showAlert(`New Order #${created.order_number} created for ${customer} and added directly to Production!`, "success");
+                await loadOwnerOrdersData();
+            } catch (err) {
+                showAlert(err.message || "Failed to create walk-in order. Please retry.", "error");
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Create Order";
+                }
+            }
+        }
+
+        function showAlert(msg, type) {
+            const el = document.getElementById("orderAlert");
+            el.className = `alert-box alert-${type}`;
+            el.innerHTML = `<span>${msg}</span>`;
+            el.style.display = "flex";
+            setTimeout(() => { el.style.display = "none"; }, 4000);
+        }
+
+        function getBadgeClass(status) {
+            switch (status) {
+                case "Pending": return "badge-pending";
+                case "Confirmed": case "In Production": case "Ready for Dispatch": case "Assigned to Delivery": case "Out for Delivery": return "badge-production";
+                case "Completed": case "Delivered": return "badge-completed";
+                case "Cancelled": return "badge-cancelled";
+                default: return "badge-pending";
+            }
+        }
+
+        function getStatusIcon(status) {
+            switch (status) {
+                case "Pending": return "⏳";
+                case "Confirmed": return "👍";
+                case "In Production": return "🔨";
+                case "Ready for Dispatch": return "📦";
+                case "Assigned to Delivery": return "🛵";
+                case "Out for Delivery": return "🚚";
+                case "Completed": case "Delivered": return "✅";
+                case "Cancelled": return "❌";
+                default: return "📌";
+            }
+        }
+
+        function escapeHtml(text) {
+            if (typeof text !== "string") return text;
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+
+</html>

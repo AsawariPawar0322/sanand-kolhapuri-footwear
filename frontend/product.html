@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Customize Sole, Patta (strap), and Stitch colors live on real studio photographs of handcrafted Kolhapuri chappals from Sanand Kolhapuri Footwear.">
+    <meta name="theme-color" content="#0B0B0D">
+    <meta property="og:title" content="Sanand Kolhapuri Footwear — Handcrafted Kolhapuri Chappal">
+    <meta property="og:description" content="Live Sole, Patta, and Stitch color preview on authentic handcrafted Kolhapuri chappals.">
+    <meta property="og:type" content="product">
+    <title>Sanand Kolhapuri Footwear — Handcrafted Kolhapuri Chappal</title>
+    <link rel="icon" type="image/svg+xml" href="assets/logo-sanand-icon.svg">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .product-wrap {
+            max-width: 1200px;
+            margin: 28px auto 56px auto;
+            padding: 0 24px;
+            width: 100%;
+        }
+
+        .breadcrumb {
+            font-size: 12px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .breadcrumb a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .breadcrumb a:hover {
+            color: var(--primary);
+        }
+
+        .pdp-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+            gap: 44px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-card);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 34px;
+        }
+
+        .pdp-img-frame {
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            background: #F4EFE7;
+            aspect-ratio: 4 / 3;
+            position: relative;
+        }
+
+        .pdp-img-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .pdp-craft-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .pdp-craft-pill {
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 12px 10px;
+            text-align: center;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        .pdp-category-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--accent-gold);
+        }
+
+        .pdp-title {
+            margin: 8px 0 6px 0;
+            font-size: 38px;
+            line-height: 1.08;
+            color: var(--leather-dark);
+        }
+
+        .pdp-design {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            margin: 0 0 20px 0;
+        }
+
+        .pdp-price-row {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-color);
+            margin-bottom: 6px;
+        }
+
+        .pdp-price {
+            font-family: var(--font-display);
+            font-size: 38px;
+            font-weight: 700;
+            color: var(--leather-dark);
+            line-height: 1;
+        }
+
+        .pdp-mrp {
+            font-size: 18px;
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        .pdp-discount {
+            background: var(--status-comp-bg);
+            color: var(--status-comp-text);
+            border: 1px solid var(--status-comp-border);
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .pdp-size-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 22px 0 10px 0;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .size-guide-link {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-family: var(--font-sans);
+            font-weight: 600;
+            font-size: 12.5px;
+            text-transform: none;
+            letter-spacing: 0;
+            cursor: pointer;
+            text-decoration: underline;
+            padding: 0;
+        }
+
+        .pdp-sizes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pdp-size-btn {
+            min-width: 50px;
+            height: 44px;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            background: #FFFFFF;
+            font-family: var(--font-sans);
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--leather-dark);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .pdp-size-btn:hover {
+            border-color: var(--primary);
+        }
+
+        .pdp-size-btn.selected {
+            background: var(--leather-dark);
+            border-color: var(--leather-dark);
+            color: #FAF6F0;
+        }
+
+        .pdp-qty-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin: 20px 0;
+        }
+
+        .qty-stepper {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .qty-stepper button {
+            width: 38px;
+            height: 38px;
+            border: none;
+            background: var(--bg-page);
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--leather-dark);
+        }
+
+        .qty-stepper span {
+            min-width: 40px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .pdp-cta-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .pdp-delivery-box {
+            margin-top: 22px;
+            padding: 16px;
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+        }
+
+        .pdp-delivery-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .pdp-delivery-row input {
+            flex: 1;
+        }
+
+        .pdp-specs {
+            margin-top: 22px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .pdp-specs details {
+            border-bottom: 1px solid var(--border-color);
+            padding: 14px 0;
+        }
+
+        .pdp-specs summary {
+            font-weight: 600;
+            font-size: 13.5px;
+            color: var(--leather-dark);
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pdp-specs summary::after {
+            content: '+';
+            font-size: 18px;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .pdp-specs details[open] summary::after {
+            content: '−';
+        }
+
+        .pdp-specs p, .pdp-specs ul {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.65;
+            margin: 10px 0 2px 0;
+            padding-left: 18px;
+        }
+
+        .pdp-specs p {
+            padding-left: 0;
+        }
+
+        .trust-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin: 32px 0 40px 0;
+        }
+
+        .trust-item {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-card);
+            border-radius: var(--radius-md);
+            padding: 20px 16px;
+            text-align: center;
+        }
+
+        .trust-item strong {
+            display: block;
+            font-size: 13px;
+            color: var(--leather-dark);
+            margin-bottom: 3px;
+        }
+
+        .trust-item small {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .pdp-studio-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            opacity: 0;
+            transition: opacity 0.16s ease;
+            pointer-events: none;
+        }
+
+        .pdp-studio-canvas.active {
+            opacity: 1;
+        }
+
+        .pdp-custom-pill-corner {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            background: rgba(17, 17, 19, 0.88);
+            color: #FAF6F0;
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            z-index: 3;
+        }
+
+        .pdp-compare-btn {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.94);
+            color: #111113;
+            border: 1.5px solid #111113;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-family: var(--font-sans);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(17, 17, 19, 0.14);
+            z-index: 3;
+            user-select: none;
+        }
+
+        .pdp-compare-btn:hover {
+            background: #111113;
+            color: #FAF6F0;
+        }
+
+        .pdp-active-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .pdp-orig-swatch-btn {
+            height: 28px;
+            padding: 0 10px;
+            border-radius: 999px;
+            border: 1.5px solid var(--border-strong);
+            background: #FFFFFF;
+            color: var(--leather-dark);
+            font-family: var(--font-sans);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .pdp-orig-swatch-btn:hover {
+            border-color: #111113;
+        }
+
+        .pdp-orig-swatch-btn.selected {
+            background: #111113;
+            border-color: #111113;
+            color: #FAF6F0;
+        }
+
+        .pdp-live-caption {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        .pdp-customizer-box {
+            margin: 18px 0 20px 0;
+            padding: 16px;
+            background: var(--bg-page);
+            border: 1.5px solid #111113;
+            border-radius: var(--radius-md);
+        }
+
+        .pdp-customizer-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .pdp-customizer-title {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #111113;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pdp-custom-badge {
+            background: #E25B25;
+            color: #FFFFFF;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            letter-spacing: 0.05em;
+        }
+
+        .pdp-reset-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-family: var(--font-sans);
+            font-size: 11.5px;
+            font-weight: 600;
+            text-decoration: underline;
+            cursor: pointer;
+            padding: 2px 4px;
+        }
+
+        .pdp-reset-btn:hover {
+            color: var(--primary);
+        }
+
+        .pdp-part-row {
+            margin-bottom: 11px;
+        }
+
+        .pdp-part-row:last-of-type {
+            margin-bottom: 8px;
+        }
+
+        .pdp-part-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--leather-dark);
+            margin-bottom: 6px;
+        }
+
+        .pdp-part-label span:last-child {
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 11.5px;
+        }
+
+        .pdp-swatch-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .pdp-swatch-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid rgba(17, 17, 19, 0.22);
+            padding: 0;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.14s ease, border-color 0.14s ease;
+        }
+
+        .pdp-swatch-btn:hover {
+            transform: scale(1.1);
+            border-color: #111113;
+        }
+
+        .pdp-swatch-btn.selected {
+            border-color: #111113;
+            box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #E25B25;
+        }
+
+        .pdp-color-picker-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: #FFFFFF;
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 2px 8px 2px 3px;
+            cursor: pointer;
+            height: 28px;
+        }
+
+        .pdp-color-picker-wrap input[type="color"] {
+            width: 20px;
+            height: 20px;
+            padding: 0;
+            border: none;
+            background: none;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+
+        .pdp-custom-summary {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 8px 10px;
+            line-height: 1.45;
+            margin-top: 8px;
+        }
+
+        .size-video-frame {
+            width: 100%;
+            border-radius: 10px;
+            border: 1.5px solid #111113;
+            background: #0B0B0D;
+            display: block;
+            aspect-ratio: 16 / 9;
+            margin-bottom: 12px;
+        }
+
+        .size-steps-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .size-step-chip {
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 8px;
+            font-size: 11px;
+            line-height: 1.35;
+            color: var(--text-secondary);
+        }
+
+        .size-step-chip strong {
+            display: block;
+            color: #E25B25;
+            font-size: 10px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        @media (max-width: 880px) {
+            .pdp-grid {
+                grid-template-columns: 1fr;
+                padding: 20px;
+                gap: 26px;
+            }
+            .trust-strip {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .pdp-cta-row {
+                grid-template-columns: 1fr;
+            }
+            .pdp-swatch-btn {
+                width: 34px;
+                height: 34px;
+            }
+            .size-steps-strip {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .product-wrap {
+                margin: 14px auto 36px auto;
+                padding: 0 12px;
+            }
+            .pdp-grid {
+                padding: 14px;
+                gap: 20px;
+            }
+            .pdp-title {
+                font-size: 28px;
+            }
+            .pdp-price {
+                font-size: 32px;
+            }
+            .pdp-craft-strip {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6px;
+            }
+            .pdp-craft-pill {
+                padding: 8px 6px;
+                font-size: 10.5px;
+            }
+            .pdp-custom-pill-corner {
+                font-size: 9.5px;
+                padding: 4px 8px;
+                top: 8px;
+                left: 8px;
+            }
+            .pdp-compare-btn {
+                font-size: 10px;
+                padding: 5px 10px;
+                right: 8px;
+                bottom: 8px;
+            }
+            .pdp-size-btn {
+                min-width: 44px;
+                height: 44px;
+            }
+            .pdp-delivery-row {
+                flex-direction: column;
+            }
+            .pdp-delivery-row .btn {
+                width: 100%;
+            }
+            .pdp-orig-swatch-btn,
+            .pdp-color-picker-wrap {
+                height: 34px;
+            }
+            .trust-strip {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .pdp-swatch-btn,
+            .pdp-studio-canvas,
+            .pdp-size-btn,
+            .pdp-orig-swatch-btn {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="brand-wrapper">
+            <a href="index.html" style="display:flex; align-items:center; text-decoration:none;">
+                <img src="assets/logo-sanand.svg" alt="Sanand Kolhapuri Footwear" style="height: 46px; width: auto; display: block;">
+            </a>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+            <a href="index.html#wall" class="btn-logout" style="text-decoration:none;">Collection</a>
+            <a href="dashboard-customer.html" class="btn btn-primary" style="padding:7px 16px; font-size:12.5px;">Cart &amp; Account</a>
+        </div>
+    </header>
+
+    <main class="product-wrap">
+        <div class="breadcrumb">
+            <a href="index.html">Home</a> &nbsp;/&nbsp; <a href="index.html#wall">Collection</a> &nbsp;/&nbsp; <span id="crumbName">Loading...</span>
+        </div>
+
+        <div id="pdpAlert" class="alert-box" role="alert" aria-live="polite" style="display:none;"></div>
+
+        <div id="pdpContainer" class="pdp-grid">
+            <div style="grid-column: 1 / -1; text-align:center; padding:60px; color:var(--text-muted);">
+                Loading handcrafted Kolhapuri chappal details...
+            </div>
+        </div>
+
+        <section class="trust-strip">
+            <div class="trust-item">
+                <strong>Handcrafted in Kolhapur</strong>
+                <small>Direct from Bhanudas's workshop</small>
+            </div>
+            <div class="trust-item">
+                <strong>Vegetable-Tanned Leather</strong>
+                <small>Softens &amp; molds with wear</small>
+            </div>
+            <div class="trust-item">
+                <strong>Razorpay &amp; COD</strong>
+                <small>UPI, cards, netbanking or doorstep cash</small>
+            </div>
+            <div class="trust-item">
+                <strong>Live Order Tracking</strong>
+                <small>Workbench crafting through delivery</small>
+            </div>
+        </section>
+
+        <section style="margin-top: 8px; margin-bottom: 36px;">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border-color);">
+                <h2 style="font-size:30px;">Customer Reviews</h2>
+                <span id="pdpRatingSummary" style="font-size:13.5px; color:var(--text-muted); font-weight:600;">No reviews yet</span>
+            </div>
+            <div id="pdpReviewsList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px;"></div>
+        </section>
+
+        <section>
+            <div class="section-head" style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border-color);">
+                <h2 style="font-size:30px;">More From the Workshop</h2>
+                <a href="index.html#wall" style="font-size:13px; font-weight:600; text-decoration:none;">View All &rarr;</a>
+            </div>
+            <div class="customer-catalog-grid" id="relatedGrid"></div>
+        </section>
+    </main>
+
+    <!-- UK Size Chart Modal -->
+    <div id="sizeChartModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="sizeChartTitle" onclick="if(event.target === this) closeSizeChart();">
+        <div class="modal-content" style="max-width: 660px;">
+            <div class="modal-header">
+                <h3 id="sizeChartTitle">UK / IND Size Guide &amp; Video Tutorial</h3>
+                <button type="button" class="modal-close" aria-label="Close size guide" onclick="closeSizeChart()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <video id="sizeGuideVideo" class="size-video-frame" controls playsinline preload="metadata" poster="assets/size-guide-poster.jpg" aria-label="Step-by-step foot measurement video guide">
+                    <source src="assets/size-guide.webm" type="video/webm">
+                    Your browser does not support HTML5 WebM video playback. Follow the 4 steps below to measure your foot.
+                </video>
+                <div class="size-steps-strip">
+                    <div class="size-step-chip"><strong>Step 1</strong>Place an A4 paper flat with one edge flush against a wall.</div>
+                    <div class="size-step-chip"><strong>Step 2</strong>Stand heel to wall and mark the tip of your longest toe.</div>
+                    <div class="size-step-chip"><strong>Step 3</strong>Measure straight from the wall edge (0 cm) to the mark.</div>
+                    <div class="size-step-chip"><strong>Step 4</strong>Match to UK size below. Between sizes? Pick the larger one.</div>
+                </div>
+                <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px 0;">
+                    Handmade vegetable-tanned Kolhapuri leather softens and molds naturally to your foot within 5–7 wears.
+                </p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>UK / IND</th>
+                            <th>Foot Length (cm)</th>
+                            <th>Foot Length (in)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>UK 5</strong></td><td>24.0 cm</td><td>9.4 in</td></tr>
+                        <tr><td><strong>UK 6</strong></td><td>24.8 cm</td><td>9.8 in</td></tr>
+                        <tr><td><strong>UK 7</strong></td><td>25.7 cm</td><td>10.1 in</td></tr>
+                        <tr><td><strong>UK 8</strong></td><td>26.5 cm</td><td>10.4 in</td></tr>
+                        <tr><td><strong>UK 9</strong></td><td>27.3 cm</td><td>10.8 in</td></tr>
+                        <tr><td><strong>UK 10</strong></td><td>28.2 cm</td><td>11.1 in</td></tr>
+                        <tr><td><strong>UK 11</strong></td><td>29.0 cm</td><td>11.4 in</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <div>
+                <strong style="font-family:var(--font-display); font-size:20px; color:#FAF6F0;">Sanand Kolhapuri Footwear</strong>
+                <div style="font-size:12px; color:#B5A492;">Handcrafted Kolhapuri Chappals &middot; Kolhapur, Maharashtra</div>
+            </div>
+            <div>
+                <a href="policies.html#shipping">Shipping</a>
+                <a href="policies.html#refunds">Returns &amp; Refunds</a>
+                <a href="policies.html#privacy">Privacy</a>
+                <a href="policies.html#terms">Terms</a>
+                <a href="policies.html#contact">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        let currentProduct = null;
+        let selectedSize = "8";
+        let selectedQty = 1;
+        // null means keep 100% untouched original studio photo pixels for that layer
+        let customColors = { sole: null, patta: null, stitch: null };
+        let studioMaskReady = false;
+        let studioMaskUnavailable = false;
+        let studioWidth = 0;
+        let studioHeight = 0;
+        let studioOrigData = null;   // Uint8ClampedArray (RGBA)
+        let studioOrigLum = null;    // Float32Array (0..1)
+        let studioMaskData = null;   // Uint8ClampedArray (RGBA: R=sole, G=patta, B=stitch)
+        let studioOutImage = null;   // Reusable ImageData buffer
+        let renderRafId = null;
+
+        const COLOR_PRESETS = {
+            sole: [
+                { name: "Natural Tan", hex: "#C98850" },
+                { name: "Honey Ochre", hex: "#D7A36A" },
+                { name: "Saddle Brown", hex: "#8C522B" },
+                { name: "Dark Walnut", hex: "#5B3A24" },
+                { name: "Espresso", hex: "#362117" },
+                { name: "Obsidian Black", hex: "#1F1F23" }
+            ],
+            patta: [
+                { name: "Saddle Brown", hex: "#914E25" },
+                { name: "Antique Cognac", hex: "#A85E2F" },
+                { name: "Royal Maroon", hex: "#6E1F2A" },
+                { name: "Kolhapuri Black", hex: "#222226" },
+                { name: "Mustard Gold", hex: "#C98A1F" },
+                { name: "Forest Olive", hex: "#2E4A36" },
+                { name: "Indigo Navy", hex: "#24344D" }
+            ],
+            stitch: [
+                { name: "Classic Gold", hex: "#D49E35" },
+                { name: "Natural Cream", hex: "#E6D7BE" },
+                { name: "Terracotta", hex: "#E25B25" },
+                { name: "Dark Espresso", hex: "#4D2C18" },
+                { name: "Antique Bronze", hex: "#8F652D" },
+                { name: "Silver Grey", hex: "#B7B7BA" }
+            ]
+        };
+
+        const PICKER_FALLBACKS = { sole: "#5B3A24", patta: "#24344D", stitch: "#D49E35" };
+
+        function hexToRgbTuple(hex) {
+            const clean = String(hex || "#888888").replace("#", "");
+            const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean.padEnd(6, "0").slice(0, 6);
+            const num = parseInt(full, 16);
+            if (Number.isNaN(num)) return [136, 136, 136];
+            return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+        }
+
+        function getColorLabel(part, hex) {
+            if (!hex) return "Original Studio";
+            const target = String(hex).toUpperCase();
+            const match = (COLOR_PRESETS[part] || []).find(c => c.hex.toUpperCase() === target);
+            return match ? `${match.name} (${target})` : `Custom (${target})`;
+        }
+
+        function isColorCustomized() {
+            return Boolean(customColors.sole || customColors.patta || customColors.stitch);
+        }
+
+        function formatCustomSpec() {
+            return `Custom Colors — Sole: ${getColorLabel("sole", customColors.sole)} | Patta: ${getColorLabel("patta", customColors.patta)} | Stitch: ${getColorLabel("stitch", customColors.stitch)}`;
+        }
+
+        function getMaskUrl(imageUrl) {
+            const clean = String(imageUrl || "").split("?")[0];
+            const match = clean.match(/([^/]+)\.[^/.]+$/);
+            if (!match) return "";
+            return `assets/masks/${match[1]}-mask.png`;
+        }
+
+        function loadImageAsync(url) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error(`Failed to load ${url}`));
+                img.src = url;
+            });
+        }
+
+        async function initStudioColorEngine(imageUrl) {
+            studioMaskReady = false;
+            studioMaskUnavailable = false;
+            studioOrigData = null;
+            studioOrigLum = null;
+            studioMaskData = null;
+            studioOutImage = null;
+
+            const maskUrl = getMaskUrl(imageUrl);
+            if (!maskUrl) {
+                studioMaskUnavailable = true;
+                refreshCustomizerUI();
+                return;
+            }
+            try {
+                const [photoImg, maskImg] = await Promise.all([
+                    loadImageAsync(imageUrl),
+                    loadImageAsync(maskUrl)
+                ]);
+                const w = photoImg.naturalWidth;
+                const h = photoImg.naturalHeight;
+                studioWidth = w;
+                studioHeight = h;
+
+                const offA = document.createElement("canvas");
+                offA.width = w; offA.height = h;
+                const ctxA = offA.getContext("2d", { willReadFrequently: true });
+                ctxA.drawImage(photoImg, 0, 0, w, h);
+                studioOrigData = ctxA.getImageData(0, 0, w, h).data;
+
+                const offB = document.createElement("canvas");
+                offB.width = w; offB.height = h;
+                const ctxB = offB.getContext("2d", { willReadFrequently: true });
+                ctxB.drawImage(maskImg, 0, 0, w, h);
+                studioMaskData = ctxB.getImageData(0, 0, w, h).data;
+
+                const count = w * h;
+                studioOrigLum = new Float32Array(count);
+                for (let i = 0; i < count; i++) {
+                    const p = i * 4;
+                    studioOrigLum[i] = (0.299 * studioOrigData[p] + 0.587 * studioOrigData[p + 1] + 0.114 * studioOrigData[p + 2]) / 255.0;
+                }
+
+                const canvas = document.getElementById("pdpStudioCanvas");
+                if (canvas) {
+                    canvas.width = w;
+                    canvas.height = h;
+                    const outCtx = canvas.getContext("2d");
+                    studioOutImage = outCtx.createImageData(w, h);
+                }
+                studioMaskReady = true;
+                refreshCustomizerUI();
+            } catch (err) {
+                console.warn("Studio photo mask unavailable:", err);
+                studioMaskUnavailable = true;
+                refreshCustomizerUI();
+            }
+        }
+
+        function paintStudioCanvasNow() {
+            renderRafId = null;
+            const canvas = document.getElementById("pdpStudioCanvas");
+            if (!canvas || !studioMaskReady || !studioOutImage) return;
+            const customized = isColorCustomized();
+            if (!customized) {
+                canvas.classList.remove("active");
+                return;
+            }
+
+            const soleRgb = customColors.sole ? hexToRgbTuple(customColors.sole) : null;
+            const pattaRgb = customColors.patta ? hexToRgbTuple(customColors.patta) : null;
+            const stitchRgb = customColors.stitch ? hexToRgbTuple(customColors.stitch) : null;
+
+            const src = studioOrigData;
+            const lumArr = studioOrigLum;
+            const msk = studioMaskData;
+            const dst = studioOutImage.data;
+            const total = studioWidth * studioHeight;
+
+            for (let i = 0; i < total; i++) {
+                const p = i * 4;
+                const oR = src[p];
+                const oG = src[p + 1];
+                const oB = src[p + 2];
+
+                const wS = soleRgb ? msk[p] / 255.0 : 0;
+                const wP = pattaRgb ? msk[p + 1] / 255.0 : 0;
+                const wT = stitchRgb ? msk[p + 2] / 255.0 : 0;
+
+                const wSum = wS + wP + wT;
+                if (wSum <= 0.002) {
+                    dst[p] = oR;
+                    dst[p + 1] = oG;
+                    dst[p + 2] = oB;
+                    dst[p + 3] = 255;
+                    continue;
+                }
+
+                const lum = lumArr[i];
+                const wBg = wSum < 1.0 ? 1.0 - wSum : 0.0;
+                let r = oR * wBg;
+                let g = oG * wBg;
+                let b = oB * wBg;
+
+                const hi = lum > 0.65 ? Math.pow((lum - 0.65) / 0.35, 1.4) * 0.36 : 0;
+                const oneMinusHi = 1.0 - hi;
+                const whiteBoost = 255.0 * hi;
+
+                if (wS > 0) {
+                    const rel = Math.min(2.2, Math.pow(lum / 0.46, 0.95));
+                    r += (soleRgb[0] * rel * oneMinusHi + whiteBoost) * wS;
+                    g += (soleRgb[1] * rel * oneMinusHi + whiteBoost) * wS;
+                    b += (soleRgb[2] * rel * oneMinusHi + whiteBoost) * wS;
+                }
+                if (wP > 0) {
+                    const rel = Math.min(2.2, Math.pow(lum / 0.44, 0.92));
+                    r += (pattaRgb[0] * rel * oneMinusHi + whiteBoost) * wP;
+                    g += (pattaRgb[1] * rel * oneMinusHi + whiteBoost) * wP;
+                    b += (pattaRgb[2] * rel * oneMinusHi + whiteBoost) * wP;
+                }
+                if (wT > 0) {
+                    const rel = Math.min(2.2, Math.pow(lum / 0.58, 0.65));
+                    r += (stitchRgb[0] * rel * oneMinusHi + whiteBoost) * wT;
+                    g += (stitchRgb[1] * rel * oneMinusHi + whiteBoost) * wT;
+                    b += (stitchRgb[2] * rel * oneMinusHi + whiteBoost) * wT;
+                }
+
+                dst[p] = r < 0 ? 0 : (r > 255 ? 255 : r);
+                dst[p + 1] = g < 0 ? 0 : (g > 255 ? 255 : g);
+                dst[p + 2] = b < 0 ? 0 : (b > 255 ? 255 : b);
+                dst[p + 3] = 255;
+            }
+
+            const ctx = canvas.getContext("2d");
+            ctx.putImageData(studioOutImage, 0, 0);
+            canvas.classList.add("active");
+        }
+
+        function scheduleStudioRender() {
+            if (renderRafId !== null) return;
+            renderRafId = requestAnimationFrame(paintStudioCanvasNow);
+        }
+
+        function showOriginalTemporarily(showOrig) {
+            const canvas = document.getElementById("pdpStudioCanvas");
+            if (!canvas || !isColorCustomized() || !studioMaskReady) return;
+            canvas.classList.toggle("active", !showOrig);
+        }
+
+        function renderSwatchGroup(part, title) {
+            const activeHex = customColors[part] ? customColors[part].toUpperCase() : null;
+            const pickerHex = activeHex || PICKER_FALLBACKS[part];
+            const presets = COLOR_PRESETS[part];
+            return `
+                <div class="pdp-part-row">
+                    <div class="pdp-part-label">
+                        <span>${title}</span>
+                        <span id="label_${part}">${escapeHtml(getColorLabel(part, activeHex))}</span>
+                    </div>
+                    <div class="pdp-swatch-row">
+                        <button type="button" class="pdp-orig-swatch-btn ${!activeHex ? 'selected' : ''}"
+                            data-orig-part="${part}"
+                            aria-pressed="${!activeHex ? 'true' : 'false'}"
+                            onclick="setPartColor('${part}', null)">Original</button>
+                        ${presets.map(c => {
+                            const selected = activeHex === c.hex.toUpperCase();
+                            return `<button type="button" class="pdp-swatch-btn ${selected ? 'selected' : ''}"
+                                data-part="${part}" data-hex="${c.hex}"
+                                style="background:${c.hex};"
+                                title="${escapeHtml(c.name)}"
+                                aria-label="${escapeHtml(title)}: ${escapeHtml(c.name)}"
+                                aria-pressed="${selected ? 'true' : 'false'}"
+                                onclick="setPartColor('${part}', '${c.hex}')"></button>`;
+                        }).join("")}
+                        <label class="pdp-color-picker-wrap" title="Pick any custom ${title.toLowerCase()} color">
+                            <input type="color" id="picker_${part}" value="${pickerHex}" aria-label="Custom ${escapeHtml(title)} color picker" oninput="setPartColor('${part}', this.value)">
+                            <span>Custom</span>
+                        </label>
+                    </div>
+                </div>
+            `;
+        }
+
+        function refreshCustomizerUI() {
+            if (!currentProduct) return;
+            const modified = isColorCustomized();
+
+            ["sole", "patta", "stitch"].forEach(part => {
+                const hex = customColors[part] ? customColors[part].toUpperCase() : null;
+                const lbl = document.getElementById(`label_${part}`);
+                if (lbl) lbl.textContent = getColorLabel(part, hex);
+                const picker = document.getElementById(`picker_${part}`);
+                if (picker && hex && picker.value.toUpperCase() !== hex) picker.value = hex;
+                const origBtn = document.querySelector(`.pdp-orig-swatch-btn[data-orig-part="${part}"]`);
+                if (origBtn) {
+                    origBtn.classList.toggle("selected", !hex);
+                    origBtn.setAttribute("aria-pressed", !hex ? "true" : "false");
+                }
+                document.querySelectorAll(`.pdp-swatch-btn[data-part="${part}"]`).forEach(btn => {
+                    const sel = Boolean(hex && (btn.dataset.hex || "").toUpperCase() === hex);
+                    btn.classList.toggle("selected", sel);
+                    btn.setAttribute("aria-pressed", sel ? "true" : "false");
+                });
+            });
+
+            const badge = document.getElementById("pdpCustomBadge");
+            if (badge) badge.style.display = modified ? "inline-block" : "none";
+
+            const cornerPill = document.getElementById("pdpCustomCornerPill");
+            if (cornerPill) {
+                cornerPill.style.display = (modified && studioMaskReady) ? "inline-flex" : "none";
+                cornerPill.innerHTML = `
+                    <span class="pdp-active-dot" style="background:${customColors.sole || '#C98850'};"></span>
+                    <span class="pdp-active-dot" style="background:${customColors.patta || '#914E25'};"></span>
+                    <span class="pdp-active-dot" style="background:${customColors.stitch || '#D49E35'};"></span>
+                    <span>Live Preview</span>
+                `;
+            }
+
+            const compareBtn = document.getElementById("pdpCompareBtn");
+            if (compareBtn) {
+                compareBtn.style.display = (modified && studioMaskReady) ? "inline-flex" : "none";
+            }
+
+            const caption = document.getElementById("pdpLiveCaption");
+            if (caption) {
+                if (studioMaskUnavailable) {
+                    caption.textContent = "Custom color notes will be attached to your order (live photo mask unavailable for this image).";
+                } else if (modified && studioMaskReady) {
+                    caption.textContent = "Real studio photo recolored live — leather grain, lighting, and linen background preserved.";
+                } else {
+                    caption.textContent = "Select any Sole, Patta, or Stitch color on the right to preview directly on the real studio photo.";
+                }
+            }
+
+            const summary = document.getElementById("pdpCustomSummary");
+            if (summary) {
+                summary.innerHTML = modified
+                    ? `<strong>Sent to Bhanudas's workshop:</strong> ${escapeHtml(formatCustomSpec())}`
+                    : `Original studio finish selected. Click any Sole, Patta, or Stitch swatch to recolor this photo live.`;
+            }
+
+            if (studioMaskReady) {
+                scheduleStudioRender();
+            }
+        }
+
+        function setPartColor(part, hex) {
+            if (!["sole", "patta", "stitch"].includes(part)) return;
+            customColors[part] = hex ? String(hex).toUpperCase() : null;
+            refreshCustomizerUI();
+        }
+
+        function resetColors() {
+            customColors = { sole: null, patta: null, stitch: null };
+            refreshCustomizerUI();
+        }
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const params = new URLSearchParams(window.location.search);
+            const productId = params.get("id");
+            if (!productId) {
+                window.location.href = "index.html#wall";
+                return;
+            }
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") closeSizeChart();
+            });
+            await loadProductPage(productId);
+        });
+
+        async function loadProductPage(productId) {
+            try {
+                const [product, allProducts] = await Promise.all([
+                    API.request(`/customer/products/${encodeURIComponent(productId)}`),
+                    API.getCustomerProducts()
+                ]);
+                currentProduct = product;
+                customColors = { sole: null, patta: null, stitch: null };
+                const sizes = (product.available_sizes || "7,8,9,10").split(",").map(s => s.trim()).filter(Boolean);
+                selectedSize = sizes[0] || "8";
+
+                document.title = `${product.name} — Sanand Kolhapuri Footwear`;
+                document.getElementById("crumbName").textContent = product.name;
+
+                renderProduct(product, sizes);
+                refreshCustomizerUI();
+                initStudioColorEngine(product.image_url || "assets/classic-kolhapuri.jpg");
+                renderRelated(allProducts.filter(p => p.id !== product.id).slice(0, 3));
+                loadReviews(productId);
+            } catch (err) {
+                document.getElementById("pdpContainer").innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align:center; padding:50px;">
+                        <h2>Product Unavailable</h2>
+                        <p style="color:var(--text-muted);">${escapeHtml(err.message || "Could not load this pair.")}</p>
+                        <a href="index.html#wall" class="btn btn-primary">Browse Collection</a>
+                    </div>
+                `;
+            }
+        }
+
+        function renderProduct(p, sizes) {
+            const imgUrl = p.image_url || "assets/classic-kolhapuri.jpg";
+            const hasMrp = p.mrp && p.mrp > p.price;
+            const discountPct = hasMrp ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
+
+            document.getElementById("pdpContainer").innerHTML = `
+                <div>
+                    <div class="pdp-img-frame">
+                        <img id="pdpStudioImg" src="${imgUrl}" alt="${escapeHtml(p.name)}">
+                        <canvas id="pdpStudioCanvas" class="pdp-studio-canvas" aria-label="Live recolored studio photograph of ${escapeHtml(p.name)}"></canvas>
+                        <span id="pdpCustomCornerPill" class="pdp-custom-pill-corner"></span>
+                        <button type="button" id="pdpCompareBtn" class="pdp-compare-btn"
+                            onpointerdown="showOriginalTemporarily(true)"
+                            onpointerup="showOriginalTemporarily(false)"
+                            onpointerleave="showOriginalTemporarily(false)"
+                            onpointercancel="showOriginalTemporarily(false)"
+                            aria-label="Hold to compare with original studio photo">
+                            Hold for Original
+                        </button>
+                    </div>
+                    <p id="pdpLiveCaption" class="pdp-live-caption"></p>
+                    <div class="pdp-craft-strip">
+                        <div class="pdp-craft-pill">Hand-Stitched</div>
+                        <div class="pdp-craft-pill">${escapeHtml(p.material)}</div>
+                        <div class="pdp-craft-pill">Dispatches in 2–4 Days</div>
+                    </div>
+                </div>
+
+                <div>
+                    <span class="pdp-category-label">${escapeHtml(p.category)}</span>
+                    <h1 class="pdp-title">${escapeHtml(p.name)}</h1>
+                    <p class="pdp-design">Design Pattern: <strong>${escapeHtml(p.design || "Classic Kolhapuri")}</strong></p>
+
+                    <div class="pdp-price-row">
+                        <span class="pdp-price">₹${Number(p.price).toLocaleString("en-IN")}</span>
+                        ${hasMrp ? `<span class="pdp-mrp">₹${Number(p.mrp).toLocaleString("en-IN")}</span><span class="pdp-discount">${discountPct}% off</span>` : ""}
+                    </div>
+                    <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">
+                        Inclusive of taxes &middot; Free local Kolhapur delivery &middot;
+                        ${p.stock > 0 ? `<strong style="color:var(--status-comp-text);">${p.stock} pairs in stock</strong>` : `<strong style="color:var(--status-canc-text);">Out of stock</strong>`}
+                    </div>
+
+                    <p style="font-size:14px; color:var(--text-secondary); line-height:1.65; margin:0;">
+                        ${escapeHtml(p.description || "Authentic Kolhapuri chappal handcrafted in Kolhapur using traditional vegetable-tanned leather techniques.")}
+                    </p>
+
+                    <div class="pdp-size-header">
+                        <span>Select Size (UK / IND)</span>
+                        <button type="button" class="size-guide-link" onclick="openSizeChart()">Size Guide &amp; Video</button>
+                    </div>
+                    <div class="pdp-sizes">
+                        ${sizes.map(s => `
+                            <button type="button" class="pdp-size-btn ${s === selectedSize ? 'selected' : ''}" onclick="pickSize('${escapeHtml(s)}', this)">${escapeHtml(s)}</button>
+                        `).join("")}
+                    </div>
+
+                    <div class="pdp-customizer-box" aria-label="Customize chappal colors">
+                        <div class="pdp-customizer-head">
+                            <span class="pdp-customizer-title">Customize Colors <span id="pdpCustomBadge" class="pdp-custom-badge" style="display:none;">CUSTOM</span></span>
+                            <button type="button" class="pdp-reset-btn" onclick="resetColors()">Reset Default</button>
+                        </div>
+                        ${renderSwatchGroup("sole", "Sole (Footbed & Outsole)")}
+                        ${renderSwatchGroup("patta", "Patta (Upper Strap)")}
+                        ${renderSwatchGroup("stitch", "Stitch / Border Thread")}
+                        <div id="pdpCustomSummary" class="pdp-custom-summary"></div>
+                    </div>
+
+                    <div class="pdp-qty-row">
+                        <span style="font-size:12px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:var(--text-secondary);">Quantity</span>
+                        <div class="qty-stepper">
+                            <button type="button" aria-label="Decrease quantity" onclick="adjustQty(-1)">−</button>
+                            <span id="pdpQtyVal">1</span>
+                            <button type="button" aria-label="Increase quantity" onclick="adjustQty(1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="pdp-cta-row">
+                        <button type="button" class="btn btn-secondary" style="padding:13px;" ${p.stock <= 0 ? 'disabled' : ''} onclick="queueOrder(false)">
+                            Add to Cart
+                        </button>
+                        <button type="button" class="btn btn-dark" style="padding:13px;" ${p.stock <= 0 ? 'disabled' : ''} onclick="queueOrder(true)">
+                            Buy Now
+                        </button>
+                    </div>
+
+                    <div class="pdp-delivery-box">
+                        <span style="font-size:12px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--text-secondary);">Check Delivery Availability</span>
+                        <div class="pdp-delivery-row">
+                            <input type="text" id="deliveryAreaInput" placeholder="City or neighborhood (e.g. Kolhapur, Pune)">
+                            <button type="button" class="btn btn-primary" onclick="checkDeliveryArea()">Check</button>
+                        </div>
+                        <div id="deliveryAreaResult" style="font-size:12.5px; margin-top:8px;"></div>
+                    </div>
+
+                    <div class="pdp-specs">
+                        <details open>
+                            <summary>Craftsmanship &amp; Materials</summary>
+                            <ul>
+                                <li><strong>Material:</strong> ${escapeHtml(p.material)}</li>
+                                <li><strong>Pattern:</strong> ${escapeHtml(p.design || "Classic")}</li>
+                                <li><strong>Origin:</strong> Handcrafted in Kolhapur, Maharashtra</li>
+                                <li>Subtle grain and stitch variations reflect authentic handwork.</li>
+                            </ul>
+                        </details>
+                        <details>
+                            <summary>Leather Break-In &amp; Care</summary>
+                            <ul>
+                                <li>Firm vegetable-tanned leather naturally softens and conforms to your foot after a few wears.</li>
+                                <li>Avoid heavy rain and soaking; dry naturally away from direct heat.</li>
+                                <li>Condition occasionally with natural beeswax polish or light oil.</li>
+                            </ul>
+                        </details>
+                        <details>
+                            <summary>Payments, Shipping &amp; Exchanges</summary>
+                            <p>Pay via <strong>Razorpay (UPI, Cards, Netbanking)</strong> or <strong>Cash on Delivery</strong>. Please check your UK size before ordering. View our full <a href="policies.html#refunds">Shipping &amp; Exchange Policy</a>.</p>
+                        </details>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRelated(items) {
+            const grid = document.getElementById("relatedGrid");
+            if (!grid) return;
+            grid.innerHTML = items.map(p => `
+                <article class="chappal-card">
+                    <a href="product.html?id=${p.id}" class="chappal-img-box" style="display:block;">
+                        <img src="${p.image_url || 'assets/classic-kolhapuri.jpg'}" alt="${escapeHtml(p.name)}" loading="lazy">
+                        <span class="chappal-badge-overlay">${escapeHtml(p.category)}</span>
+                    </a>
+                    <div class="chappal-body">
+                        <h3 class="chappal-title">${escapeHtml(p.name)}</h3>
+                        <div class="chappal-material">${escapeHtml(p.material)}</div>
+                        <div class="chappal-meta">
+                            <span class="chappal-price">₹${Number(p.price).toLocaleString("en-IN")}</span>
+                            <span class="chappal-stock">${p.stock > 0 ? 'In stock' : 'Out of stock'}</span>
+                        </div>
+                        <a href="product.html?id=${p.id}" class="btn btn-dark" style="width:100%; margin-top:auto;">View Pair</a>
+                    </div>
+                </article>
+            `).join("");
+        }
+
+        function pickSize(size, btn) {
+            selectedSize = size;
+            document.querySelectorAll(".pdp-size-btn").forEach(b => b.classList.remove("selected"));
+            btn.classList.add("selected");
+        }
+
+        function adjustQty(delta) {
+            if (!currentProduct) return;
+            const max = Math.max(1, currentProduct.stock);
+            selectedQty = Math.min(max, Math.max(1, selectedQty + delta));
+            document.getElementById("pdpQtyVal").textContent = selectedQty;
+        }
+
+        function queueOrder(buyNow) {
+            if (!currentProduct || currentProduct.stock <= 0) return;
+            const customized = isColorCustomized();
+            sessionStorage.setItem("artisanos_pending_item", JSON.stringify({
+                productId: currentProduct.id,
+                productName: currentProduct.name,
+                size: selectedSize,
+                quantity: selectedQty,
+                price: currentProduct.price,
+                maxStock: currentProduct.stock,
+                customColors: customized ? { ...customColors } : null,
+                customSpec: customized ? formatCustomSpec() : "",
+                buyNow: !!buyNow
+            }));
+            if (Auth.isAuthenticated() && Auth.getRole() === "CUSTOMER") {
+                window.location.href = "dashboard-customer.html";
+            } else {
+                window.location.href = "login.html?tab=register";
+            }
+        }
+
+        async function checkDeliveryArea() {
+            const area = (document.getElementById("deliveryAreaInput")?.value || "").trim();
+            const out = document.getElementById("deliveryAreaResult");
+            if (!area) {
+                out.innerHTML = `<span style="color:var(--status-canc-text);">Please enter your city or area name.</span>`;
+                return;
+            }
+            out.textContent = "Checking delivery coverage...";
+            try {
+                const res = await API.request(`/config/check-delivery?area=${encodeURIComponent(area)}`);
+                if (res.serviceable) {
+                    out.innerHTML = `<span style="color:var(--status-comp-text); font-weight:600;">Deliverable to ${escapeHtml(res.area)} (${res.active_partners_count} active rider${res.active_partners_count > 1 ? 's' : ''} covering this area).</span>`;
+                } else {
+                    out.innerHTML = `<span style="color:var(--status-pending-text); font-weight:600;">No local rider currently listed for "${escapeHtml(res.area)}". Contact the workshop for courier shipping.</span>`;
+                }
+            } catch (e) {
+                out.innerHTML = `<span style="color:var(--status-canc-text);">Could not check delivery availability right now.</span>`;
+            }
+        }
+
+        async function loadReviews(productId) {
+            const summaryEl = document.getElementById("pdpRatingSummary");
+            const listEl = document.getElementById("pdpReviewsList");
+            try {
+                const data = await API.getProductReviews(productId);
+                if (!data.review_count) {
+                    summaryEl.textContent = "No reviews yet — be the first verified buyer to review.";
+                    listEl.innerHTML = `<div class="card" style="grid-column:1/-1; color:var(--text-muted); font-size:13.5px;">Delivered customers can leave a verified rating from the <strong>My Orders</strong> tab.</div>`;
+                    return;
+                }
+                summaryEl.innerHTML = `<strong style="color:#8A5A10;">★ ${data.average_rating} / 5</strong> &middot; ${data.review_count} verified review${data.review_count > 1 ? 's' : ''}`;
+                listEl.innerHTML = data.reviews.map(r => `
+                    <article class="card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <span style="color:#C28A2A; letter-spacing:2px;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                            <span style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(r.created_at)}</span>
+                        </div>
+                        <p style="font-family:var(--font-sans); font-size:13.5px; font-weight:400; color:var(--text-secondary); line-height:1.55; margin:0 0 10px 0;">
+                            ${escapeHtml(r.comment || "Loved the craftsmanship.")}
+                        </p>
+                        <div style="font-size:12px; color:var(--text-muted);">
+                            <strong style="color:var(--leather-dark);">${escapeHtml(r.customer_name)}</strong>
+                            ${r.verified_purchase ? ' &middot; <span style="color:var(--status-comp-text); font-weight:600;">Verified Buyer</span>' : ''}
+                        </div>
+                    </article>
+                `).join("");
+            } catch (e) {
+                summaryEl.textContent = "";
+            }
+        }
+
+        function openSizeChart() { document.getElementById("sizeChartModal").style.display = "flex"; }
+        function closeSizeChart() {
+            const modal = document.getElementById("sizeChartModal");
+            if (modal) modal.style.display = "none";
+            const vid = document.getElementById("sizeGuideVideo");
+            if (vid && typeof vid.pause === "function") {
+                vid.pause();
+            }
+        }
+        function escapeHtml(text) {
+            if (typeof text !== "string") return text;
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+    </script>
+</body>
+
+</html>

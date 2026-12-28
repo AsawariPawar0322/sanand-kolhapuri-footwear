@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArtisanOS - Inventory</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Top Artisan Header -->
+    <header>
+        <div class="brand-wrapper">
+            <div class="brand-icon"></div>
+            <div>
+                <p class="brand-title">ArtisanOS</p>
+                <p class="brand-subtitle">Kolhapuri Chappal Artisan Management System</p>
+            </div>
+        </div>
+        <div class="artisan-badge">
+            <span> Kolhapur Workshop</span>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- Sidebar Navigation -->
+        <nav>
+            <a href="dashboard-owner.html"><span>📊</span> Dashboard</a>
+            <a href="order.html"><span>📦</span> Orders</a>
+            <a href="products.html"><span>👡</span> Products</a>
+            <a href="inventory.html" class="active"><span>🧵</span> Inventory</a>
+            <a href="production.html"><span>🔨</span> Production</a>
+            <a href="deliveries.html"><span>🚚</span> Deliveries</a>
+            <a href="customers.html"><span>👥</span> Customers</a>
+            <a href="analytics.html"><span>📈</span> Analytics & AI</a>
+            <a href="javascript:void(0)" onclick="Auth.logout()" style="margin-top: auto; color: #ffa39e;"><span>🚪</span> Logout</a>
+        </nav>
+
+        <main>
+            <h1>Inventory</h1>
+
+            <div class="dashboard-intro">
+                <h2>Kolhapuri Chappal Inventory</h2>
+                <p>Track buff leather, vegetable tanned hides, soles, cotton thread, and polishing supplies required for crafting.</p>
+            </div>
+
+            <div class="card-container">
+                <div class="card">
+                    <h3>Total Materials</h3>
+                    <p class="order-number">85</p>
+                    <p class="stat-label">Materials in stock</p>
+                </div>
+
+                <div class="card">
+                    <h3>Low Stock</h3>
+                    <p class="order-number text-pending">8</p>
+                    <p class="stat-label">Needs attention</p>
+                </div>
+
+                <div class="card">
+                    <h3>Out of Stock</h3>
+                    <p class="order-number text-completed">2</p>
+                    <p class="stat-label">Restock required</p>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-header">
+                    <div>
+                        <h2>Raw Materials Stock</h2>
+                        <p class="subtitle">Current raw supplies recorded in workshop store</p>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Type</th>
+                                <th>Quantity</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryListTbody">
+                            <!-- Populated dynamically by API -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Application Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/icons.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            if (Auth.protectRoute(["OWNER"])) {
+                await loadLiveInventory();
+            }
+        });
+
+        async function loadLiveInventory() {
+            try {
+                const items = await API.getInventory();
+                const tbody = document.getElementById("inventoryListTbody");
+                if (!tbody) return;
+
+                tbody.innerHTML = "";
+                let total = items.length;
+                let low = 0;
+                let outOfStock = 0;
+
+                items.forEach(item => {
+                    if (item.quantity <= 0) outOfStock++;
+                    else if (item.quantity <= item.min_stock) low++;
+
+                    let statusBadge = `<span class="badge badge-completed">Available</span>`;
+                    if (item.quantity <= 0) {
+                        statusBadge = `<span class="badge badge-cancelled">Out of Stock</span>`;
+                    } else if (item.quantity <= item.min_stock) {
+                        statusBadge = `<span class="badge badge-pending">Low Stock (Min: ${item.min_stock})</span>`;
+                    }
+
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td><strong>${item.name}</strong></td>
+                        <td>${item.category || 'Raw Material'}</td>
+                        <td><strong>${item.quantity} ${item.unit}</strong></td>
+                        <td>${statusBadge}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                // Update summary numbers
+                const numbers = document.querySelectorAll(".card .order-number");
+                if (numbers.length >= 3) {
+                    numbers[0].textContent = total;
+                    numbers[1].textContent = low;
+                    numbers[2].textContent = outOfStock;
+                }
+            } catch (err) {
+                console.warn("Could not load inventory from backend API:", err);
+            }
+        }
+    </script>
+</body>
+
+</html>
