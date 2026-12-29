@@ -30,7 +30,9 @@ def _resolved_url() -> str:
             f"Refusing to run Alembic in ENVIRONMENT={settings.ENVIRONMENT} without a PostgreSQL DATABASE_URL."
         )
     if raw.startswith("postgres://"):
-        raw = "postgresql://" + raw[len("postgres://"):]
+        raw = "postgresql+psycopg2://" + raw[len("postgres://"):]
+    elif raw.startswith("postgresql://"):
+        raw = "postgresql+psycopg2://" + raw[len("postgresql://"):]
     return raw
 
 

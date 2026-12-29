@@ -16,7 +16,9 @@ if (settings.is_production or settings.is_staging) and not _db_url.startswith(("
         f"Refusing to start in ENVIRONMENT={settings.ENVIRONMENT} without a PostgreSQL DATABASE_URL."
     )
 if _db_url.startswith("postgres://"):
-    _db_url = "postgresql://" + _db_url[len("postgres://"):]
+    _db_url = "postgresql+psycopg2://" + _db_url[len("postgres://"):]
+elif _db_url.startswith("postgresql://"):
+    _db_url = "postgresql+psycopg2://" + _db_url[len("postgresql://"):]
 
 _is_sqlite = _db_url.startswith("sqlite")
 connect_args = {"check_same_thread": False, "timeout": 15} if _is_sqlite else {}
