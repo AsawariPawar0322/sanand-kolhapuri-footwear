@@ -14,6 +14,7 @@ __pycache__
 .env.*
 frontend/script.js
 frontend/test_orders.js
+frontend/sitemap.xml
 render.yaml
 Dockerfile
 .dockerignore
