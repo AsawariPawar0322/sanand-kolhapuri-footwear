@@ -11,8 +11,8 @@ def _seed_password(env_name: str, dev_default: str) -> str:
     val = os.getenv(env_name, "").strip()
     if val:
         return val
-    if settings.is_production:
-        raise RuntimeError(f"Refusing to seed default password in production without {env_name} env var.")
+    if settings.is_production or settings.is_staging:
+        raise RuntimeError(f"Refusing to seed default password in {settings.ENVIRONMENT} without {env_name} env var.")
     return dev_default
 
 def ensure_delivery_partners(db: Session):

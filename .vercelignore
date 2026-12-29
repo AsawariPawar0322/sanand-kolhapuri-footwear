@@ -1,0 +1,23 @@
+# Exclude backend, tests, local databases, scripts, and legacy mock JS from Vercel CDN deployments.
+# Backend runs in Docker on Render (see render.yaml and Dockerfile).
+api
+backend
+scripts
+design-system
+__pycache__
+*.py
+*.pyc
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+frontend/script.js
+frontend/test_orders.js
+render.yaml
+Dockerfile
+.dockerignore
+Procfile
+alembic.ini
+structure.txt
+DEPLOYMENT.md
