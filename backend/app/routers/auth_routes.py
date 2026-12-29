@@ -95,7 +95,7 @@ def register(reg_data: UserRegister, request: Request, db: Session = Depends(get
     db.refresh(new_user)
 
     # Create associated customer profile
-    profile = CustomerProfile(user_id=new_user.id, address="", city="Kolhapur", pincode="", total_orders=0)
+    profile = CustomerProfile(user_id=new_user.id, address="", city="Kolhapur", state="Maharashtra", pincode="", total_orders=0)
     db.add(profile)
     db.commit()
 
@@ -119,6 +119,7 @@ def get_me(current_user: User = Depends(get_current_user), db: Session = Depends
             profile_data = {
                 "address": profile.address,
                 "city": profile.city,
+                "state": getattr(profile, "state", "Maharashtra") or "Maharashtra",
                 "pincode": profile.pincode,
                 "total_orders": profile.total_orders
             }
@@ -151,6 +152,19 @@ def change_password(
     current_user.hashed_password = get_password_hash(payload.new_password)
     db.commit()
     return {"message": "Password updated successfully"}
+
+@router.get("/demo-accounts")
+def get_demo_accounts():
+    """Expose dev-only demo login shortcuts strictly in local dev when DEMO_MODE=true."""
+    if not settings.is_local_dev or not settings.DEMO_MODE:
+        raise HTTPException(status_code=404, detail="Not found")
+    return {
+        "accounts": {
+            "OWNER": {"email": "bhanudas@artisanos.com", "pass": "bhanudas123", "label": "Role: OWNER"},
+            "CUSTOMER": {"email": "asawari@gmail.com", "pass": "customer123", "label": "Role: CUSTOMER"},
+            "DELIVERY_MAN": {"email": "ravi.delivery@artisanos.com", "pass": "delivery123", "label": "Role: DELIVERY"},
+        }
+    }
 
 @router.post("/logout")
 def logout(current_user: User = Depends(get_current_user)):

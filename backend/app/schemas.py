@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from typing import Optional, List
 from datetime import datetime
 
@@ -10,7 +10,7 @@ class UserLogin(BaseModel):
 class UserRegister(BaseModel):
     name: str = Field(..., min_length=2, max_length=100)
     email: EmailStr
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=8, max_length=128)
     phone: Optional[str] = ""
     role: Optional[str] = "CUSTOMER" # OWNER, CUSTOMER, DELIVERY_MAN
 
@@ -22,8 +22,7 @@ class UserOut(BaseModel):
     role: str
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class Token(BaseModel):
     access_token: str
@@ -44,6 +43,7 @@ class CustomerProfileUpdate(BaseModel):
     phone: Optional[str] = None
     address: Optional[str] = None
     city: Optional[str] = None
+    state: Optional[str] = None
     pincode: Optional[str] = None
 
 # --- Product Schemas ---
@@ -80,8 +80,7 @@ class ProductOut(ProductBase):
     id: int
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Inventory Schemas ---
 class InventoryBase(BaseModel):
@@ -107,8 +106,7 @@ class InventoryOut(InventoryBase):
     id: int
     last_updated: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Order Schemas ---
 class SingleOrderItemOut(BaseModel):
@@ -128,6 +126,7 @@ class OrderItemCreate(BaseModel):
     delivery_address: str
     customer_phone: Optional[str] = ""
     customer_note: Optional[str] = ""
+    payment_method: Optional[str] = "COD"
     items: Optional[List[SingleOrderItemOut]] = None
 
 class OrderCreateByOwner(BaseModel):
@@ -140,6 +139,7 @@ class OrderCreateByOwner(BaseModel):
     quantity: int = Field(..., gt=0)
     unit_price: Optional[float] = 0.0
     status: Optional[str] = "Pending"
+    payment_method: Optional[str] = "COD"
 
 class OrderStatusUpdate(BaseModel):
     status: str
@@ -161,14 +161,15 @@ class OrderOut(BaseModel):
     status: str
     order_status: Optional[str] = None
     payment_status: str
+    refund_status: Optional[str] = "None"
+    stock_restored: Optional[bool] = False
     delivery_status: str
     customer_note: Optional[str] = ""
     items: Optional[List[SingleOrderItemOut]] = []
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Production Schemas ---
 class ProductionCreate(BaseModel):
@@ -204,8 +205,7 @@ class ProductionOut(BaseModel):
     expected_completion: Optional[datetime] = None
     notes: Optional[str] = ""
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Delivery Schemas ---
 class DeliveryAssign(BaseModel):
@@ -266,8 +266,7 @@ class DeliveryOut(BaseModel):
     delivered_at: Optional[datetime] = None
     notes: Optional[str] = ""
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Payment & Checkout Schemas ---
 class CheckoutItem(BaseModel):
@@ -278,10 +277,16 @@ class CheckoutItem(BaseModel):
 
 class PaymentCreateRequest(BaseModel):
     items: List[CheckoutItem] = Field(..., min_length=1)
-    delivery_address: str = Field(..., min_length=5)
-    customer_phone: Optional[str] = ""
-    customer_note: Optional[str] = ""
+    delivery_address: str = Field(..., min_length=5, max_length=250)
+    landmark: Optional[str] = Field("", max_length=120)
+    area: Optional[str] = Field("", max_length=120)
+    city: Optional[str] = Field("", max_length=100)
+    state: Optional[str] = Field("", max_length=100)
+    pincode: Optional[str] = Field("", max_length=12)
+    customer_phone: Optional[str] = Field("", max_length=24)
+    customer_note: Optional[str] = Field("", max_length=500)
     payment_method: str = "ONLINE"  # ONLINE or COD
+    idempotency_key: Optional[str] = Field(None, max_length=80)
 
 class ReviewCreate(BaseModel):
     rating: int = Field(..., ge=1, le=5)
@@ -301,7 +306,7 @@ class PaymentCancelRequest(BaseModel):
 class DeliveryPartnerCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=100)
     email: EmailStr
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=8, max_length=128)
     phone: Optional[str] = ""
     service_areas: Optional[str] = "Kolhapur, Rajwada, Shahupuri, Tarabai Park, Shivaji Park"
     max_active_deliveries: Optional[int] = Field(5, ge=1, le=50)

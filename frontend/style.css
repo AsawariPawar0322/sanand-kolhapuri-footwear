@@ -1,69 +1,10 @@
 /* ==========================================================================
-   Sanand Kolhapuri Footwear (ArtisanOS) — Unified Kinetic Studio Design System
+   Sanand Kolhapuri Footwear (ArtisanOS) — THE KOLHAPUR ATELIER Design System
    Shared across Storefront, Product, Login, Policies, Customer, Delivery & Owner
-   Palette: Studio Bone (#EFEDE8), Obsidian (#0B0B0D / #111113), Terracotta (#E25B25)
-   Typography: Anton (condensed display) + Space Grotesk (clean geometric UI)
+   Tokens imported from ./atelier-tokens.css
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap');
-
-:root {
-    /* Core Brand Palette */
-    --primary: #E25B25;           /* Kinetic terracotta accent */
-    --primary-hover: #C44818;     /* Deep burnt terracotta */
-    --primary-light: #FCEEE6;     /* Soft terracotta tint */
-    --leather-dark: #111113;      /* Obsidian ink */
-    --leather-tan: #5C5953;       /* Warm stone muted */
-    --accent-gold: #E25B25;       /* Unified kinetic accent */
-    --accent-gold-soft: #FCEEE6;
-    --focus-ring: #A16207;
-
-    /* Surfaces */
-    --bg-page: #EFEDE8;           /* Warm studio bone canvas */
-    --bg-subtle: #E7E4DE;         /* Studio tile / table head */
-    --bg-surface: #FFFFFF;        /* Pure crisp card surface */
-    --bg-header: rgba(247, 245, 241, 0.96);
-    --bg-nav: #0B0B0D;            /* Pitch-black obsidian sidebar */
-    --bg-nav-hover: #1C1C20;
-
-    /* Typography */
-    --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
-    --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --text-main: #111113;
-    --text-secondary: #32302C;
-    --text-muted: #5C5953;
-    --text-inverse: #F7F5F1;
-
-    /* Borders */
-    --border-color: #D4CFC6;
-    --border-card: #CFCAC0;
-    --border-strong: #111113;
-
-    /* Radii & Shadows */
-    --radius-sm: 6px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
-    --shadow-sm: 0 2px 6px rgba(17, 17, 19, 0.04);
-    --shadow-md: 0 12px 28px rgba(17, 17, 19, 0.08);
-    --shadow-lg: 0 24px 56px rgba(17, 17, 19, 0.16);
-
-    /* Status Colors (AA accessible) */
-    --status-pending-bg: #FBF4E4;
-    --status-pending-text: #8A5A10;
-    --status-pending-border: #E6CE9B;
-
-    --status-prod-bg: #E8EFF6;
-    --status-prod-text: #1E3A5F;
-    --status-prod-border: #C2D4E6;
-
-    --status-comp-bg: #EBF5EE;
-    --status-comp-text: #22543D;
-    --status-comp-border: #BFE0CA;
-
-    --status-canc-bg: #FCECEB;
-    --status-canc-text: #9B2C22;
-    --status-canc-border: #E8C0BC;
-}
+@import url('atelier-tokens.css');
 
 * {
     box-sizing: border-box;
@@ -80,8 +21,8 @@ html {
     left: -9999px;
     top: 8px;
     z-index: 3000;
-    background: #111113;
-    color: #FFFFFF;
+    background: var(--espresso);
+    color: var(--ivory);
     padding: 10px 18px;
     border-radius: 6px;
     font-size: 13px;
@@ -134,28 +75,29 @@ body {
 
 h1, h2, h3, .display-font {
     font-family: var(--font-display);
-    color: var(--leather-dark);
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
+    color: var(--espresso);
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    text-transform: none;
 }
 
 h1 {
-    font-size: clamp(32px, 3.6vw, 44px);
-    font-weight: 400;
+    font-size: clamp(30px, 3.2vw, 42px);
+    font-weight: 600;
     margin: 0 0 8px 0;
-    line-height: 1.02;
+    line-height: 1.1;
 }
 
 h2 {
     font-size: 26px;
-    font-weight: 400;
+    font-weight: 600;
     margin: 0;
-    line-height: 1.1;
+    line-height: 1.2;
 }
 
 h3 {
-    font-size: 20px;
-    font-weight: 400;
+    font-size: 19px;
+    font-weight: 600;
 }
 
 a {
@@ -194,13 +136,13 @@ header {
     background: var(--bg-header);
     backdrop-filter: blur(10px);
     color: var(--text-main);
-    padding: 10px 26px;
-    min-height: 62px;
+    padding: 10px 28px;
+    min-height: 64px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    border-bottom: 1.5px solid var(--leather-dark);
+    border-bottom: 1px solid var(--border-card);
     position: sticky;
     top: 0;
     z-index: 500;
@@ -230,12 +172,11 @@ header {
 .brand-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 22px;
-    font-weight: 400;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--leather-dark);
-    line-height: 1.05;
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--espresso);
+    line-height: 1.1;
 }
 
 .brand-subtitle {
@@ -330,30 +271,30 @@ header {
 
 .btn-logout {
     background: transparent;
-    color: var(--leather-dark);
-    border: 1.5px solid var(--leather-dark);
-    padding: 7px 14px;
-    border-radius: 999px;
+    color: var(--espresso);
+    border: 1px solid var(--espresso);
+    padding: 7px 15px;
+    border-radius: 3px;
     font-family: var(--font-sans);
     font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.07em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    transition: all 0.16s ease;
+    transition: all var(--t-fast);
     text-decoration: none;
 }
 
 .btn-logout:hover {
-    background: var(--leather-dark);
-    color: #FFFFFF;
+    background: var(--espresso);
+    color: var(--ivory);
 }
 
 /* ==========================================================================
-   APP LAYOUT (OBSIDIAN SIDEBAR + STUDIO BONE MAIN)
+   APP LAYOUT (ESPRESSO SIDEBAR + SOFT IVORY MAIN)
    ========================================================================== */
 
 .layout {
@@ -370,13 +311,13 @@ nav {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    border-right: 1.5px solid #1C1C20;
+    border-right: 1px solid #433229;
     position: sticky;
     top: 62px;
     height: calc(100vh - 62px);
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #32302C transparent;
+    scrollbar-color: #5A4539 transparent;
 }
 
 .mobile-menu-btn {
@@ -402,7 +343,7 @@ nav {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(11, 11, 13, 0.56);
+    background: rgba(34, 24, 20, 0.56);
     backdrop-filter: blur(2px);
     z-index: 1200;
 }
@@ -417,18 +358,18 @@ nav {
     justify-content: space-between;
     padding: 4px 8px 14px 8px;
     margin-bottom: 8px;
-    border-bottom: 1px solid #26252B;
-    color: #F7F5F1;
+    border-bottom: 1px solid var(--espresso-soft);
+    color: var(--ivory);
     font-family: var(--font-display);
     font-size: 20px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-weight: 500;
+    letter-spacing: 0.02em;
 }
 
 .nav-drawer-close {
     background: none;
     border: none;
-    color: #F7F5F1;
+    color: var(--ivory);
     font-size: 26px;
     line-height: 1;
     cursor: pointer;
@@ -441,27 +382,26 @@ nav a {
     align-items: center;
     gap: 11px;
     padding: 10px 14px;
-    color: #B8B3AA;
+    color: #D8CBB7;
     text-decoration: none;
-    font-size: 12.5px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    border-radius: 8px;
-    transition: all 0.15s ease;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    border-radius: 6px;
+    transition: all var(--t-fast);
     border-left: 3px solid transparent;
 }
 
 nav a:hover {
     background: var(--bg-nav-hover);
-    color: #FFFFFF;
+    color: var(--ivory);
 }
 
 nav a.active {
-    background: rgba(226, 91, 37, 0.16);
-    color: #FFFFFF;
-    font-weight: 700;
-    border-left-color: var(--primary);
+    background: rgba(178, 138, 85, 0.2);
+    color: var(--ivory);
+    font-weight: 600;
+    border-left-color: var(--brass);
 }
 
 nav a .nav-icon,
@@ -573,11 +513,11 @@ main {
 .card .order-number {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 40px;
-    font-weight: 400;
-    color: var(--leather-dark);
-    line-height: 1;
-    letter-spacing: 0.01em;
+    font-size: 38px;
+    font-weight: 600;
+    color: var(--espresso);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
 }
 
 .card .stat-label {
@@ -593,7 +533,7 @@ main {
 .text-cancelled { color: var(--status-canc-text) !important; }
 
 /* ==========================================================================
-   BUTTONS (Bold Pill / Studio Brutalist)
+   BUTTONS (The Kolhapur Atelier)
    ========================================================================== */
 
 .btn {
@@ -602,16 +542,16 @@ main {
     justify-content: center;
     gap: 7px;
     padding: 9px 18px;
-    border-radius: 999px;
+    border-radius: 3px;
     font-family: var(--font-sans);
     font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.07em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     text-decoration: none;
-    border: 1.5px solid transparent;
+    border: 1px solid transparent;
     cursor: pointer;
-    transition: all 0.16s ease;
+    transition: all var(--t-fast);
     white-space: nowrap;
 }
 
@@ -674,13 +614,13 @@ main {
 }
 
 .btn-accept-order {
-    background: #22543D;
-    color: #FFFFFF;
-    border: 1.5px solid #22543D;
+    background: var(--status-comp-text);
+    color: var(--ivory);
+    border: 1px solid var(--status-comp-text);
     padding: 8px 16px;
-    border-radius: 999px;
+    border-radius: 3px;
     font-family: var(--font-sans);
-    font-weight: 700;
+    font-weight: 600;
     font-size: 11.5px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -688,21 +628,21 @@ main {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    transition: all 0.15s ease;
+    transition: all var(--t-fast);
 }
 
 .btn-accept-order:hover {
-    background: #1B4332;
+    background: #1D3B27;
 }
 
 .btn-reject-order {
     background: var(--status-canc-bg);
     color: var(--status-canc-text);
-    border: 1.5px solid var(--status-canc-border);
+    border: 1px solid var(--status-canc-border);
     padding: 8px 14px;
-    border-radius: 999px;
+    border-radius: 3px;
     font-family: var(--font-sans);
-    font-weight: 700;
+    font-weight: 600;
     font-size: 11.5px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -710,7 +650,7 @@ main {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    transition: all 0.15s ease;
+    transition: all var(--t-fast);
 }
 
 .btn-reject-order:hover {
@@ -788,8 +728,8 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-    border-color: var(--leather-dark);
-    box-shadow: 0 0 0 3px rgba(226, 91, 37, 0.14);
+    border-color: var(--espresso);
+    box-shadow: 0 0 0 3px var(--brass-soft);
 }
 
 .form-actions {
@@ -807,9 +747,9 @@ textarea:focus {
     font-weight: 600;
     padding: 6px 10px;
     border-radius: var(--radius-sm);
-    border: 1.5px solid var(--border-card);
-    background: #F7F5F1;
-    color: var(--leather-dark);
+    border: 1px solid var(--border-card);
+    background: var(--linen-soft);
+    color: var(--espresso);
     cursor: pointer;
 }
 
@@ -828,13 +768,13 @@ textarea:focus {
 
 .table-header {
     padding: 20px 24px;
-    border-bottom: 1.5px solid var(--leather-dark);
+    border-bottom: 1px solid var(--border-card);
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 14px;
-    background: #F7F5F1;
+    background: var(--linen-soft);
 }
 
 .table-header h2 {
@@ -919,7 +859,7 @@ thead th {
 
 tbody td {
     padding: 14px 18px;
-    border-bottom: 1px solid #ECE8E1;
+    border-bottom: 1px solid var(--border-color);
     font-size: 13.5px;
     color: var(--text-main);
     vertical-align: middle;
@@ -930,7 +870,7 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover {
-    background: #F7F5F1;
+    background: var(--linen-soft);
 }
 
 .empty-state {
@@ -1027,7 +967,7 @@ tbody tr:hover {
 .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(11, 11, 13, 0.62);
+    background: rgba(34, 24, 20, 0.62);
     display: none;
     align-items: center;
     justify-content: center;
@@ -1038,22 +978,22 @@ tbody tr:hover {
 
 .modal-content {
     background: var(--bg-surface);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     width: 100%;
     max-width: 600px;
     max-height: 90vh;
     overflow-y: auto;
     box-shadow: var(--shadow-lg);
-    border: 1.5px solid var(--leather-dark);
+    border: 1px solid var(--brass);
 }
 
 .modal-header {
     padding: 18px 24px;
-    border-bottom: 1.5px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #F7F5F1;
+    background: var(--linen-soft);
 }
 
 .modal-header h3 {
@@ -1151,12 +1091,11 @@ tbody tr:hover {
 
 .chappal-title {
     font-family: var(--font-display);
-    font-size: 24px;
-    font-weight: 400;
-    color: var(--leather-dark);
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--espresso);
     margin: 0 0 4px 0;
-    line-height: 1.08;
-    text-transform: uppercase;
+    line-height: 1.2;
 }
 
 .chappal-material {
@@ -1187,9 +1126,9 @@ tbody tr:hover {
 
 .chappal-price {
     font-family: var(--font-display);
-    font-size: 26px;
-    font-weight: 400;
-    color: var(--leather-dark);
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--espresso);
 }
 
 .chappal-stock {
@@ -1289,16 +1228,16 @@ tbody tr:hover {
 }
 
 .timeline-step.completed .timeline-dot {
-    background: #22543D;
-    border-color: #22543D;
-    color: #FFFFFF;
+    background: var(--status-comp-text);
+    border-color: var(--status-comp-text);
+    color: var(--ivory);
 }
 
 .timeline-step.active .timeline-dot {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #FFFFFF;
-    box-shadow: 0 0 0 5px rgba(226, 91, 37, 0.2);
+    background: var(--leather);
+    border-color: var(--brass);
+    color: var(--ivory);
+    box-shadow: 0 0 0 5px rgba(178, 138, 85, 0.24);
 }
 
 .timeline-title {
@@ -1336,11 +1275,11 @@ tbody tr:hover {
 }
 
 .delivery-task-card.out-for-delivery {
-    border-left: 4px solid #1E3A5F;
+    border-left: 4px solid var(--status-prod-text);
 }
 
 .delivery-task-card.delivered {
-    border-left: 4px solid #22543D;
+    border-left: 4px solid var(--status-comp-text);
     opacity: 0.85;
 }
 
@@ -1361,15 +1300,15 @@ tbody tr:hover {
 
 .btn-delivery-action {
     padding: 9px 18px;
-    border-radius: 999px;
+    border-radius: 3px;
     font-family: var(--font-sans);
-    font-weight: 700;
+    font-weight: 600;
     font-size: 12px;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     cursor: pointer;
-    transition: all 0.15s ease;
-    border: 1.5px solid transparent;
+    transition: all var(--t-fast);
+    border: 1px solid transparent;
 }
 
 .btn-pickup {
@@ -1379,8 +1318,8 @@ tbody tr:hover {
 }
 
 .btn-pickup:hover {
-    background: #1E3A5F;
-    color: #FFFFFF;
+    background: var(--status-prod-text);
+    color: var(--ivory);
 }
 
 .btn-out-delivery {
@@ -1390,9 +1329,9 @@ tbody tr:hover {
 }
 
 .btn-out-delivery:hover {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #FFFFFF;
+    background: var(--leather);
+    border-color: var(--leather);
+    color: var(--ivory);
 }
 
 .btn-delivered-done {
@@ -1402,8 +1341,8 @@ tbody tr:hover {
 }
 
 .btn-delivered-done:hover {
-    background: #22543D;
-    color: #FFFFFF;
+    background: var(--status-comp-text);
+    color: var(--ivory);
 }
 
 /* ==========================================================================
@@ -1411,9 +1350,10 @@ tbody tr:hover {
    ========================================================================== */
 
 .ai-card {
-    background: #F7F5F1;
-    border: 1.5px solid var(--leather-dark);
-    border-radius: var(--radius-lg);
+    background: var(--linen-soft);
+    border: 1px solid var(--border-card);
+    border-top: 3px solid var(--brass);
+    border-radius: var(--radius-md);
     padding: 24px;
     margin-bottom: 24px;
     box-shadow: var(--shadow-sm);
@@ -1472,9 +1412,9 @@ tbody tr:hover {
 }
 
 .incoming-order-card {
-    background: #F7F5F1;
+    background: var(--linen-soft);
     border: 1px solid var(--border-card);
-    border-left: 4px solid var(--primary);
+    border-left: 4px solid var(--brass);
     border-radius: var(--radius-md);
     padding: 18px 20px;
     margin-bottom: 12px;
@@ -1483,7 +1423,7 @@ tbody tr:hover {
     align-items: center;
     flex-wrap: wrap;
     gap: 16px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: border-color var(--t-fast), box-shadow var(--t-fast);
 }
 
 .incoming-order-card:hover {
@@ -1492,15 +1432,15 @@ tbody tr:hover {
 }
 
 /* ==========================================================================
-   SITE FOOTER (Obsidian matching index.html closing section)
+   SITE FOOTER (Espresso matching index.html closing section)
    ========================================================================== */
 
 .site-footer {
     margin-top: auto;
-    background: var(--bg-nav);
-    color: #B8B3AA;
+    background: var(--espresso-deep);
+    color: #D8CBB7;
     padding: 30px 28px;
-    border-top: 1.5px solid #1C1C20;
+    border-top: 2px solid var(--brass);
     font-size: 12.5px;
 }
 
@@ -1515,7 +1455,7 @@ tbody tr:hover {
 }
 
 .site-footer a {
-    color: #F7F5F1;
+    color: var(--ivory);
     text-decoration: none;
     margin: 0 10px;
     font-size: 12px;
@@ -1523,7 +1463,7 @@ tbody tr:hover {
 }
 
 .site-footer a:hover {
-    color: var(--primary);
+    color: var(--brass-light);
     text-decoration: underline;
 }
 
@@ -1577,7 +1517,7 @@ tbody tr:hover {
         transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
         padding: 16px 14px 24px 14px;
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-        border-right: 1.5px solid #26252B;
+        border-right: 1px solid var(--espresso-soft);
     }
 
     nav.is-open {

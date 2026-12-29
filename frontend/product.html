@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Customize Sole, Patta (strap), and Stitch colors live on real studio photographs of handcrafted Kolhapuri chappals from Sanand Kolhapuri Footwear.">
-    <meta name="theme-color" content="#0B0B0D">
+    <meta name="theme-color" content="#30231D">
     <meta property="og:title" content="Sanand Kolhapuri Footwear — Handcrafted Kolhapuri Chappal">
     <meta property="og:description" content="Live Sole, Patta, and Stitch color preview on authentic handcrafted Kolhapuri chappals.">
     <meta property="og:type" content="product">
@@ -52,8 +52,8 @@
         .pdp-img-frame {
             border-radius: var(--radius-md);
             overflow: hidden;
-            border: 1px solid var(--border-color);
-            background: #F4EFE7;
+            border: 1px solid var(--border-card);
+            background: var(--linen);
             aspect-ratio: 4 / 3;
             position: relative;
         }
@@ -190,9 +190,9 @@
         }
 
         .pdp-size-btn.selected {
-            background: var(--leather-dark);
-            border-color: var(--leather-dark);
-            color: #FAF6F0;
+            background: var(--espresso);
+            border-color: var(--espresso);
+            color: var(--ivory);
         }
 
         .pdp-qty-row {
@@ -229,8 +229,30 @@
 
         .pdp-cta-row {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 10px;
+        }
+
+        .pdp-wish-btn {
+            min-width: 50px;
+            padding: 0 16px;
+            border: 1px solid var(--border-card);
+            border-radius: 3px;
+            background: var(--bg-surface);
+            color: var(--espresso);
+            font-size: 20px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--t-fast);
+        }
+
+        .pdp-wish-btn:hover,
+        .pdp-wish-btn.saved {
+            background: var(--espresso);
+            border-color: var(--espresso);
+            color: var(--brass-light);
         }
 
         .pdp-delivery-box {
@@ -345,12 +367,13 @@
             display: none;
             align-items: center;
             gap: 6px;
-            background: rgba(17, 17, 19, 0.88);
-            color: #FAF6F0;
+            background: rgba(48, 35, 29, 0.9);
+            color: var(--ivory);
+            border: 1px solid rgba(213, 186, 146, 0.35);
             border-radius: 999px;
             padding: 5px 11px;
             font-size: 10.5px;
-            font-weight: 700;
+            font-weight: 600;
             letter-spacing: 0.08em;
             text-transform: uppercase;
             z-index: 3;
@@ -363,23 +386,23 @@
             display: none;
             align-items: center;
             gap: 6px;
-            background: rgba(255, 255, 255, 0.94);
-            color: #111113;
-            border: 1.5px solid #111113;
+            background: rgba(248, 245, 238, 0.95);
+            color: var(--espresso);
+            border: 1px solid var(--espresso);
             border-radius: 999px;
             padding: 6px 12px;
             font-family: var(--font-sans);
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
-            box-shadow: 0 4px 12px rgba(17, 17, 19, 0.14);
+            box-shadow: var(--shadow-sm);
             z-index: 3;
             user-select: none;
         }
 
         .pdp-compare-btn:hover {
-            background: #111113;
-            color: #FAF6F0;
+            background: var(--espresso);
+            color: var(--ivory);
         }
 
         .pdp-active-dot {
@@ -395,24 +418,24 @@
             height: 28px;
             padding: 0 10px;
             border-radius: 999px;
-            border: 1.5px solid var(--border-strong);
-            background: #FFFFFF;
-            color: var(--leather-dark);
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            color: var(--espresso);
             font-family: var(--font-sans);
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.14s ease;
+            transition: all var(--t-fast);
         }
 
         .pdp-orig-swatch-btn:hover {
-            border-color: #111113;
+            border-color: var(--espresso);
         }
 
         .pdp-orig-swatch-btn.selected {
-            background: #111113;
-            border-color: #111113;
-            color: #FAF6F0;
+            background: var(--espresso);
+            border-color: var(--espresso);
+            color: var(--ivory);
         }
 
         .pdp-live-caption {
@@ -425,8 +448,9 @@
         .pdp-customizer-box {
             margin: 18px 0 20px 0;
             padding: 16px;
-            background: var(--bg-page);
-            border: 1.5px solid #111113;
+            background: var(--linen-soft);
+            border: 1px solid var(--border-card);
+            border-top: 2px solid var(--brass);
             border-radius: var(--radius-md);
         }
 
@@ -441,22 +465,22 @@
         .pdp-customizer-title {
             font-size: 12px;
             font-weight: 700;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: #111113;
+            color: var(--espresso);
             display: inline-flex;
             align-items: center;
             gap: 8px;
         }
 
         .pdp-custom-badge {
-            background: #E25B25;
-            color: #FFFFFF;
+            background: var(--brass);
+            color: var(--espresso);
             font-size: 10px;
             font-weight: 700;
             padding: 2px 7px;
             border-radius: 999px;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.06em;
         }
 
         .pdp-reset-btn {
@@ -510,21 +534,21 @@
             width: 28px;
             height: 28px;
             border-radius: 50%;
-            border: 2px solid rgba(17, 17, 19, 0.22);
+            border: 2px solid rgba(48, 35, 29, 0.22);
             padding: 0;
             cursor: pointer;
             position: relative;
-            transition: transform 0.14s ease, border-color 0.14s ease;
+            transition: transform var(--t-fast), border-color var(--t-fast);
         }
 
         .pdp-swatch-btn:hover {
             transform: scale(1.1);
-            border-color: #111113;
+            border-color: var(--espresso);
         }
 
         .pdp-swatch-btn.selected {
-            border-color: #111113;
-            box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #E25B25;
+            border-color: var(--espresso);
+            box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brass);
         }
 
         .pdp-color-picker-wrap {
@@ -565,9 +589,9 @@
 
         .size-video-frame {
             width: 100%;
-            border-radius: 10px;
-            border: 1.5px solid #111113;
-            background: #0B0B0D;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--brass);
+            background: var(--espresso-deep);
             display: block;
             aspect-ratio: 16 / 9;
             margin-bottom: 12px;
@@ -592,9 +616,9 @@
 
         .size-step-chip strong {
             display: block;
-            color: #E25B25;
+            color: var(--leather);
             font-size: 10px;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
             margin-bottom: 2px;
         }
@@ -610,6 +634,10 @@
             }
             .pdp-cta-row {
                 grid-template-columns: 1fr;
+            }
+            .pdp-wish-btn {
+                min-height: 46px;
+                width: 100%;
             }
             .pdp-swatch-btn {
                 width: 34px;
@@ -694,8 +722,8 @@
             </a>
         </div>
         <div style="display:flex; align-items:center; gap:10px;">
-            <a href="index.html#wall" class="btn-logout" style="text-decoration:none;">Collection</a>
-            <a href="dashboard-customer.html" class="btn btn-primary" style="padding:7px 16px; font-size:12.5px;">Cart &amp; Account</a>
+            <a href="index.html#wall" class="btn-logout" style="text-decoration:none;">Shop</a>
+            <a href="dashboard-customer.html" class="btn btn-primary" style="padding:7px 16px; font-size:12.5px;">Cart (<span id="pdpCartCount">0</span>)</a>
         </div>
     </header>
 
@@ -794,8 +822,8 @@
     <footer class="site-footer">
         <div class="site-footer-inner">
             <div>
-                <strong style="font-family:var(--font-display); font-size:20px; color:#FAF6F0;">Sanand Kolhapuri Footwear</strong>
-                <div style="font-size:12px; color:#B5A492;">Handcrafted Kolhapuri Chappals &middot; Kolhapur, Maharashtra</div>
+                <strong style="font-family:var(--font-display); font-size:20px; color:var(--ivory);">Sanand Kolhapuri Footwear</strong>
+                <div style="font-size:12px; color:#D8CBB7;">Handcrafted Kolhapuri Chappals &middot; Kolhapur, Maharashtra</div>
             </div>
             <div>
                 <a href="policies.html#shipping">Shipping</a>
@@ -813,6 +841,7 @@
         let currentProduct = null;
         let selectedSize = "8";
         let selectedQty = 1;
+        let isWishlisted = false;
         // null means keep 100% untouched original studio photo pixels for that layer
         let customColors = { sole: null, patta: null, stitch: null };
         let studioMaskReady = false;
@@ -846,7 +875,7 @@
             stitch: [
                 { name: "Classic Gold", hex: "#D49E35" },
                 { name: "Natural Cream", hex: "#E6D7BE" },
-                { name: "Terracotta", hex: "#E25B25" },
+                { name: "Copper Rust", hex: "#A65232" },
                 { name: "Dark Espresso", hex: "#4D2C18" },
                 { name: "Antique Bronze", hex: "#8F652D" },
                 { name: "Silver Grey", hex: "#B7B7BA" }
@@ -1152,7 +1181,13 @@
             refreshCustomizerUI();
         }
 
+        function updatePdpCartCount() {
+            const el = document.getElementById("pdpCartCount");
+            if (el && window.CartStore) el.textContent = String(CartStore.count());
+        }
+
         document.addEventListener("DOMContentLoaded", async () => {
+            updatePdpCartCount();
             const params = new URLSearchParams(window.location.search);
             const productId = params.get("id");
             if (!productId) {
@@ -1173,11 +1208,19 @@
                 ]);
                 currentProduct = product;
                 customColors = { sole: null, patta: null, stitch: null };
+                isWishlisted = false;
+                if (Auth.isAuthenticated() && Auth.getRole() === "CUSTOMER") {
+                    try {
+                        const wl = await API.getWishlist();
+                        isWishlisted = wl.some(w => w.product_id === product.id);
+                    } catch (_) {}
+                }
                 const sizes = (product.available_sizes || "7,8,9,10").split(",").map(s => s.trim()).filter(Boolean);
                 selectedSize = sizes[0] || "8";
 
                 document.title = `${product.name} — Sanand Kolhapuri Footwear`;
                 document.getElementById("crumbName").textContent = product.name;
+                injectProductSeo(product);
 
                 renderProduct(product, sizes);
                 refreshCustomizerUI();
@@ -1278,6 +1321,13 @@
                         <button type="button" class="btn btn-dark" style="padding:13px;" ${p.stock <= 0 ? 'disabled' : ''} onclick="queueOrder(true)">
                             Buy Now
                         </button>
+                        <button type="button" id="pdpWishBtn" class="pdp-wish-btn ${isWishlisted ? 'saved' : ''}"
+                            aria-label="${isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}"
+                            aria-pressed="${isWishlisted ? 'true' : 'false'}"
+                            title="${isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}"
+                            onclick="toggleProductWishlist()">
+                            ${isWishlisted ? '&#9829;' : '&#9825;'}
+                        </button>
                     </div>
 
                     <div class="pdp-delivery-box">
@@ -1304,7 +1354,7 @@
                             <ul>
                                 <li>Firm vegetable-tanned leather naturally softens and conforms to your foot after a few wears.</li>
                                 <li>Avoid heavy rain and soaking; dry naturally away from direct heat.</li>
-                                <li>Condition occasionally with natural beeswax polish or light oil.</li>
+                                <li>Condition occasionally with natural beeswax polish or light oil. <a href="policies.html#care">Full Care Guide</a>.</li>
                             </ul>
                         </details>
                         <details>
@@ -1351,24 +1401,116 @@
             document.getElementById("pdpQtyVal").textContent = selectedQty;
         }
 
+        function showPdpAlert(msg, type = "info") {
+            const box = document.getElementById("pdpAlert");
+            if (!box) return;
+            box.className = `alert-box alert-${type}`;
+            box.textContent = msg;
+            box.style.display = "flex";
+            setTimeout(() => { box.style.display = "none"; }, 4000);
+        }
+
+        async function toggleProductWishlist() {
+            if (!currentProduct) return;
+            if (!Auth.isAuthenticated() || Auth.getRole() !== "CUSTOMER") {
+                showPdpAlert("Sign in as a customer to save pairs to your wishlist.", "info");
+                setTimeout(() => { window.location.href = "login.html?tab=register"; }, 900);
+                return;
+            }
+            const btn = document.getElementById("pdpWishBtn");
+            try {
+                if (isWishlisted) {
+                    await API.removeFromWishlist(currentProduct.id);
+                    isWishlisted = false;
+                    showPdpAlert("Removed from your wishlist.", "info");
+                } else {
+                    await API.addToWishlist(currentProduct.id);
+                    isWishlisted = true;
+                    showPdpAlert("Saved to your wishlist.", "success");
+                }
+                if (btn) {
+                    btn.classList.toggle("saved", isWishlisted);
+                    btn.setAttribute("aria-pressed", isWishlisted ? "true" : "false");
+                    btn.setAttribute("aria-label", isWishlisted ? "Remove from wishlist" : "Save to wishlist");
+                    btn.title = isWishlisted ? "Remove from wishlist" : "Save to wishlist";
+                    btn.innerHTML = isWishlisted ? "&#9829;" : "&#9825;";
+                }
+            } catch (err) {
+                showPdpAlert(err.message || "Could not update wishlist.", "error");
+            }
+        }
+
+        function injectProductSeo(product) {
+            const origin = window.location.origin;
+            const pageUrl = `${origin}/product.html?id=${product.id}`;
+            let canonical = document.querySelector('link[rel="canonical"]');
+            if (!canonical) {
+                canonical = document.createElement("link");
+                canonical.rel = "canonical";
+                document.head.appendChild(canonical);
+            }
+            canonical.href = pageUrl;
+
+            const oldLd = document.getElementById("sanandProductLd");
+            if (oldLd) oldLd.remove();
+            const ld = document.createElement("script");
+            ld.id = "sanandProductLd";
+            ld.type = "application/ld+json";
+            ld.textContent = JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "Product",
+                "name": product.name,
+                "description": product.description || "",
+                "material": product.material || "",
+                "image": [`${origin}/${(product.image_url || "assets/classic-kolhapuri.jpg").replace(/^\/+/, "")}`],
+                "brand": { "@type": "Brand", "name": "Sanand Kolhapuri Footwear" },
+                "offers": {
+                    "@type": "Offer",
+                    "priceCurrency": "INR",
+                    "price": Number(product.price),
+                    "availability": product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+                    "url": pageUrl
+                }
+            });
+            document.head.appendChild(ld);
+        }
+
         function queueOrder(buyNow) {
-            if (!currentProduct || currentProduct.stock <= 0) return;
+            if (!currentProduct || currentProduct.stock <= 0) {
+                showPdpAlert("This pair is currently out of stock.", "error");
+                return;
+            }
+            const validSizes = (currentProduct.available_sizes || "").split(",").map(s => s.trim()).filter(Boolean);
+            const cleanSize = String(selectedSize || "").trim();
+            if (!cleanSize || (validSizes.length && !validSizes.includes(cleanSize))) {
+                showPdpAlert("Please select a valid UK size before adding to cart.", "error");
+                return;
+            }
             const customized = isColorCustomized();
-            sessionStorage.setItem("artisanos_pending_item", JSON.stringify({
+            const specStr = customized ? formatCustomSpec() : "";
+            const res = CartStore.addItem({
                 productId: currentProduct.id,
                 productName: currentProduct.name,
-                size: selectedSize,
+                size: cleanSize,
                 quantity: selectedQty,
-                price: currentProduct.price,
-                maxStock: currentProduct.stock,
                 customColors: customized ? { ...customColors } : null,
-                customSpec: customized ? formatCustomSpec() : "",
-                buyNow: !!buyNow
-            }));
-            if (Auth.isAuthenticated() && Auth.getRole() === "CUSTOMER") {
-                window.location.href = "dashboard-customer.html";
+                customSpec: specStr
+            }, currentProduct.stock);
+            if (!res.ok) {
+                showPdpAlert(res.reason || `Only ${currentProduct.stock} pairs available in stock.`, "info");
+                return;
+            }
+            updatePdpCartCount();
+
+            if (buyNow) {
+                sessionStorage.setItem("sanand_open_cart", "1");
+                if (Auth.isAuthenticated() && Auth.getRole() === "CUSTOMER") {
+                    window.location.href = "dashboard-customer.html";
+                } else {
+                    window.location.href = "login.html?tab=register";
+                }
             } else {
-                window.location.href = "login.html?tab=register";
+                showPdpAlert(`Added "${currentProduct.name}" (UK ${cleanSize}) to your cart. Click Cart to checkout.`, "success");
             }
         }
 
@@ -1402,11 +1544,11 @@
                     listEl.innerHTML = `<div class="card" style="grid-column:1/-1; color:var(--text-muted); font-size:13.5px;">Delivered customers can leave a verified rating from the <strong>My Orders</strong> tab.</div>`;
                     return;
                 }
-                summaryEl.innerHTML = `<strong style="color:#8A5A10;">★ ${data.average_rating} / 5</strong> &middot; ${data.review_count} verified review${data.review_count > 1 ? 's' : ''}`;
+                summaryEl.innerHTML = `<strong style="color:var(--brass-deep);">★ ${data.average_rating} / 5</strong> &middot; ${data.review_count} verified review${data.review_count > 1 ? 's' : ''}`;
                 listEl.innerHTML = data.reviews.map(r => `
                     <article class="card">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                            <span style="color:#C28A2A; letter-spacing:2px;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                            <span style="color:var(--brass); letter-spacing:2px;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
                             <span style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(r.created_at)}</span>
                         </div>
                         <p style="font-family:var(--font-sans); font-size:13.5px; font-weight:400; color:var(--text-secondary); line-height:1.55; margin:0 0 10px 0;">

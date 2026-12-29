@@ -1,11 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List, Optional
 import datetime
+import json
 
-from ..database import get_db
-from ..models import User, Product, InventoryItem, Order, ProductionItem, DeliveryItem, DeliveryPartnerProfile, CustomerProfile
+from ..database import get_db, utcnow_naive
+from ..models import User, Product, InventoryItem, Order, ProductionItem, DeliveryItem, DeliveryPartnerProfile, CustomerProfile, Payment
 from ..schemas import (
     ProductCreate, ProductUpdate, ProductOut,
     InventoryCreate, InventoryUpdate, InventoryOut,
@@ -15,7 +17,8 @@ from ..schemas import (
     DeliveryPartnerCreate, DeliveryPartnerUpdate
 )
 from ..auth import require_roles, get_password_hash
-from ..order_utils import generate_unique_order_number
+from ..order_service import create_direct_cod_order
+from ..order_utils import restore_stock_and_update_refund
 from ..delivery_service import (
     get_available_partners_service,
     assign_order_delivery_service,
@@ -30,7 +33,7 @@ def get_owner_dashboard(
     current_user: User = Depends(require_roles("OWNER")),
     db: Session = Depends(get_db)
 ):
-    today_start = datetime.datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = utcnow_naive().replace(hour=0, minute=0, second=0, microsecond=0)
     
     total_orders = db.query(Order).count()
     today_orders = db.query(Order).filter(Order.created_at >= today_start).count()
@@ -82,6 +85,10 @@ def get_owner_dashboard(
         "pending_review_orders": pending_review_orders
     }
 
+def _restore_stock_and_flag_refund(db: Session, order: Order) -> None:
+    """Delegate to centralized exact-once stock restoration & separate refund tracking helper."""
+    restore_stock_and_update_refund(db, order)
+
 # --- 2. Order Management ---
 @router.get("/orders", response_model=List[OrderOut])
 def get_all_orders(
@@ -97,67 +104,31 @@ def get_all_orders(
 @router.post("/orders", response_model=OrderOut)
 def create_order_by_owner(
     order_in: OrderCreateByOwner,
+    request: Request,
     current_user: User = Depends(require_roles("OWNER")),
     db: Session = Depends(get_db)
 ):
-    # Collision-proof sequential order number generator
-    order_number = generate_unique_order_number(db)
-
-    # Find or use customer
+    idem_key = (request.headers.get("Idempotency-Key") or "").strip()[:80] or None
     customer = db.query(User).filter(User.name == order_in.customer_name).first()
     customer_id = customer.id if customer else current_user.id
 
-    price = order_in.unit_price or 1299.0
-    total_amount = price * order_in.quantity
-
-    status_val = order_in.status or "Pending"
-    status_desc = {
-        "Pending": "Awaiting Artisan Confirmation",
-        "Confirmed": "Confirmed by Artisan",
-        "In Production": "In Handcrafted Production",
-        "Ready for Dispatch": "Ready for Dispatch / Pickup",
-        "Assigned to Delivery": "Assigned to Delivery Fleet",
-        "Out for Delivery": "Out for Delivery",
-        "Delivered": "Delivered to Customer",
-        "Cancelled": "Cancelled by Workshop"
-    }
-
-    new_order = Order(
-        order_number=order_number,
-        customer_id=customer_id,
-        customer_name=order_in.customer_name,
-        customer_phone=order_in.customer_phone or "",
-        delivery_address=order_in.delivery_address or "Workshop Pickup",
+    return create_direct_cod_order(
+        db,
+        actor=current_user,
+        route="owner_orders",
+        idem_key=idem_key,
         product_id=order_in.product_id,
         product_name=order_in.product_name,
         size=order_in.size,
         quantity=order_in.quantity,
-        unit_price=price,
-        total_amount=total_amount,
-        status=status_val,
-        payment_status="Paid",
-        delivery_status=status_desc.get(status_val, "Pending Confirmation")
+        payment_method=order_in.payment_method or "COD",
+        customer_id=customer_id,
+        customer_name=order_in.customer_name,
+        customer_phone=order_in.customer_phone or "",
+        delivery_address=order_in.delivery_address or "Workshop Pickup",
+        status_val=order_in.status or "Pending",
+        create_production_if_started=True,
     )
-    db.add(new_order)
-    db.flush()
-
-    # Keep workbench queue in sync when walk-in orders start in production
-    if status_val == "In Production":
-        db.add(ProductionItem(
-            order_id=new_order.id,
-            product_name=new_order.product_name,
-            quantity=new_order.quantity,
-            completed_quantity=0,
-            leather_required=round(2.5 * new_order.quantity, 1),
-            sole_required=new_order.quantity,
-            thread_required=round(0.2 * new_order.quantity, 1),
-            status="In Progress",
-            notes="Initiated from walk-in workshop order"
-        ))
-
-    db.commit()
-    db.refresh(new_order)
-    return new_order
 
 @router.patch("/orders/{order_id}/status", response_model=OrderOut)
 def update_order_status(
@@ -170,8 +141,10 @@ def update_order_status(
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
 
+    # If cancelled, close linked production/delivery records, restore stock & flag refund
+    was_cancelled = (order.status == "Cancelled")
     order.status = status_in.status
-    order.updated_at = datetime.datetime.utcnow()
+    order.updated_at = utcnow_naive()
 
     status_desc = {
         "Pending": "Awaiting Artisan Confirmation",
@@ -207,10 +180,11 @@ def update_order_status(
     # If marked Delivered, update delivery status
     if status_in.status == "Delivered" and order.delivery_item:
         order.delivery_item.status = "Delivered"
-        order.delivery_item.delivered_at = datetime.datetime.utcnow()
+        order.delivery_item.delivered_at = utcnow_naive()
 
     # If cancelled, close linked production and active delivery records so fleet stops fulfillment
-    if status_in.status == "Cancelled":
+    if status_in.status == "Cancelled" and not was_cancelled:
+        _restore_stock_and_flag_refund(db, order)
         if order.production_item and order.production_item.status != "Completed":
             order.production_item.status = "Cancelled"
         if order.delivery_item and order.delivery_item.status not in ["Delivered", "Rejected"]:
@@ -245,7 +219,7 @@ def accept_customer_order(
 
     order.status = "In Production"
     order.delivery_status = "Accepted by Bhanudas — In Handcrafted Production"
-    order.updated_at = datetime.datetime.utcnow()
+    order.updated_at = utcnow_naive()
 
     # Automatically register into workbench queue with calculated Bill of Materials
     prod = db.query(ProductionItem).filter(ProductionItem.order_id == order.id).first()
@@ -283,9 +257,13 @@ def reject_customer_order(
             detail=f"Order #{order.order_number} is already delivered and cannot be rejected"
         )
 
+    if order.status == "Cancelled":
+        return order
+
     order.status = "Cancelled"
     order.delivery_status = "Rejected by Workshop (Material Constraint / Capacity)"
-    order.updated_at = datetime.datetime.utcnow()
+    order.updated_at = utcnow_naive()
+    _restore_stock_and_flag_refund(db, order)
 
     # If linked to production or delivery, mark Cancelled / Rejected
     prod = db.query(ProductionItem).filter(ProductionItem.order_id == order.id).first()
@@ -355,7 +333,7 @@ def update_product(
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
 
-    for field, val in prod_in.dict(exclude_unset=True).items():
+    for field, val in prod_in.model_dump(exclude_unset=True).items():
         setattr(product, field, val)
 
     db.commit()
@@ -413,10 +391,10 @@ def update_inventory_item(
     if not item:
         raise HTTPException(status_code=404, detail="Inventory item not found")
 
-    for field, val in item_in.dict(exclude_unset=True).items():
+    for field, val in item_in.model_dump(exclude_unset=True).items():
         setattr(item, field, val)
 
-    item.last_updated = datetime.datetime.utcnow()
+    item.last_updated = utcnow_naive()
     db.commit()
     db.refresh(item)
     return item
@@ -565,7 +543,7 @@ def create_delivery_partner(
         max_active_deliveries=partner_in.max_active_deliveries or 5,
         vehicle_type=(partner_in.vehicle_type or "Motorcycle").strip(),
         current_location=(partner_in.current_location or "Kolhapur Central Workshop").strip(),
-        last_active_at=datetime.datetime.utcnow(),
+        last_active_at=utcnow_naive(),
     )
     db.add(profile)
     db.commit()
@@ -605,7 +583,7 @@ def update_delivery_partner(
     if update_in.phone is not None:
         partner.phone = update_in.phone.strip()
 
-    profile.last_active_at = datetime.datetime.utcnow()
+    profile.last_active_at = utcnow_naive()
     db.commit()
     return calculate_partner_availability(db, partner)
 

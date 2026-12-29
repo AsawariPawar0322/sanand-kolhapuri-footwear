@@ -1,9 +1,10 @@
 import datetime
 import os
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -12,13 +13,23 @@ from .database import engine, Base, SessionLocal, ensure_sqlite_schema
 from .seed_data import seed_database
 from .routers import auth_routes, owner_routes, customer_routes, delivery_routes, ai_routes, order_routes, payment_routes
 
-# Initialize Database Schema & Seed Data
-Base.metadata.create_all(bind=engine)
-ensure_sqlite_schema()
-if settings.is_production and settings.uses_default_secret:
-    print("SECURITY WARNING: Default or short (<32 chars) SECRET_KEY is active in production! Set a strong SECRET_KEY env var immediately.")
+# Refuse local SQLite fallback in staging or production so miswired DATABASE_URL fails loudly
+if (settings.is_production or settings.is_staging) and not settings.DATABASE_URL.strip().startswith(("postgresql://", "postgres://")):
+    raise RuntimeError(
+        f"Refusing to start in ENVIRONMENT={settings.ENVIRONMENT} without a PostgreSQL DATABASE_URL."
+    )
 
-if not settings.is_production or settings.ALLOW_SEED_IN_PRODUCTION:
+# Initialize schema automatically ONLY for local SQLite development/tests.
+# PostgreSQL databases (staging AND production) MUST be migrated via `alembic upgrade head` in a pre-deploy step.
+if settings.is_local_dev and settings.DATABASE_URL.startswith("sqlite"):
+    Base.metadata.create_all(bind=engine)
+    ensure_sqlite_schema()
+if (settings.is_production or settings.is_staging) and settings.uses_default_secret:
+    print(f"SECURITY WARNING: Default or short (<32 chars) SECRET_KEY is active in {settings.ENVIRONMENT}! Set a strong SECRET_KEY env var immediately.")
+if settings.is_staging and settings.razorpay_is_live_key:
+    print("SECURITY WARNING: Live Razorpay key detected in staging! Online checkout is disabled until rzp_test_* keys are configured.")
+
+if settings.is_local_dev or settings.ALLOW_SEED_IN_PRODUCTION:
     try:
         seed_database()
     except Exception as e:
@@ -48,7 +59,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-_BLOCKED_PUBLIC_PATHS = {"/test_orders.js"}
+_BLOCKED_PUBLIC_PATHS = {"/test_orders.js", "/script.js"}
 
 @app.middleware("http")
 async def add_security_and_cache_headers(request: Request, call_next):
@@ -61,6 +72,18 @@ async def add_security_and_cache_headers(request: Request, call_next):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com data:; "
+        "img-src 'self' data: blob: https://*.razorpay.com; "
+        "media-src 'self' blob:; "
+        "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com; "
+        "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
+        "object-src 'none'; base-uri 'self'; frame-ancestors 'none';",
+    )
     if settings.is_production:
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 
@@ -85,15 +108,45 @@ def public_config():
     return {
         "project_name": settings.PROJECT_NAME,
         "environment": settings.ENVIRONMENT,
-        "demo_mode": settings.DEMO_MODE,
+        "demo_mode": settings.DEMO_MODE and settings.is_local_dev,
         "payment_mode": settings.payment_mode,  # razorpay | sandbox | disabled
         "razorpay_enabled": settings.razorpay_configured,
         "razorpay_key_id": settings.RAZORPAY_KEY_ID if settings.razorpay_configured else "",
         "cod_enabled": settings.COD_ENABLED,
+        "shipping_fee": settings.STANDARD_SHIPPING_FEE,
+        "free_shipping_threshold": settings.FREE_SHIPPING_THRESHOLD,
+        "site_url": settings.SITE_URL,
         "contact_email": settings.CONTACT_EMAIL,
         "contact_phone": settings.CONTACT_PHONE,
         "workshop_address": settings.WORKSHOP_ADDRESS,
     }
+
+
+@app.get("/sitemap.xml")
+def dynamic_sitemap(request: Request):
+    """Serve valid absolute-URL XML sitemap generated from active database products."""
+    from .models import Product
+    base = (settings.SITE_URL or str(request.base_url)).rstrip("/")
+    urls = [
+        (f"{base}/", "weekly", "1.0"),
+        (f"{base}/policies.html", "monthly", "0.5"),
+    ]
+    db = SessionLocal()
+    try:
+        prods = db.query(Product).filter(Product.is_active == True).order_by(Product.id.asc()).all()
+        for p in prods:
+            urls.append((f"{base}/product.html?id={p.id}", "weekly", "0.9"))
+    finally:
+        db.close()
+
+    body = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for loc, freq, prio in urls:
+        body.append(f"  <url><loc>{loc}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>")
+    body.append("</urlset>")
+    return Response(content="\n".join(body), media_type="application/xml")
 
 @app.get("/api/config/check-delivery")
 def check_public_delivery_serviceability(area: str = ""):
@@ -145,6 +198,18 @@ def healthcheck():
 frontend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend"))
 if not os.path.exists(frontend_dir):
     frontend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+@app.exception_handler(RequestValidationError)
+async def sanitized_validation_exception_handler(request: Request, exc: RequestValidationError):
+    """Prevent echoing submitted passwords or sensitive credentials in 422 validation errors."""
+    sanitized = []
+    for err in exc.errors():
+        item = dict(err)
+        loc = [str(part).lower() for part in item.get("loc", ())]
+        if any("password" in part or "secret" in part or "token" in part for part in loc):
+            item.pop("input", None)
+        sanitized.append(item)
+    return JSONResponse(status_code=422, content={"detail": sanitized})
 
 @app.exception_handler(StarletteHTTPException)
 async def custom_http_exception_handler(request: Request, exc: StarletteHTTPException):

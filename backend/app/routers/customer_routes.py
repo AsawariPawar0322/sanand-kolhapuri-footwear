@@ -1,14 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List, Optional
 import datetime
 
-from ..database import get_db
+from ..database import get_db, utcnow_naive
 from ..models import User, Product, Order, CustomerProfile, DeliveryItem, Payment, WishlistItem, ProductReview
 from ..schemas import ProductOut, OrderItemCreate, OrderOut, CustomerProfileUpdate, ReviewCreate
 from ..auth import require_roles, get_current_user, check_order_ownership
-from ..order_utils import generate_unique_order_number
+from ..config import settings
+from ..order_service import create_direct_cod_order
+from ..order_utils import (
+    restore_stock_and_update_refund,
+    validate_indian_pincode,
+)
 
 router = APIRouter(prefix="/customer", tags=["Customer Portal"])
 
@@ -54,15 +60,15 @@ def get_customer_dashboard(
 @router.post("/orders", response_model=OrderOut)
 def place_order(
     item_in: OrderItemCreate,
+    request: Request,
     current_user: User = Depends(require_roles("CUSTOMER")),
     db: Session = Depends(get_db)
 ):
-    # Handle single item or items array
+    idem_key = (request.headers.get("Idempotency-Key") or "").strip()[:80] or None
     product_id = item_in.product_id
     product_name = item_in.product_name or "Handcrafted Kolhapuri Chappal"
     size = item_in.size or "8"
     quantity = item_in.quantity or 1
-    unit_price = item_in.unit_price or 0.0
 
     if item_in.items and len(item_in.items) > 0:
         first_item = item_in.items[0]
@@ -70,56 +76,24 @@ def place_order(
         product_name = first_item.product_name or product_name
         size = first_item.size or size
         quantity = first_item.quantity or quantity
-        unit_price = first_item.unit_price or unit_price
 
-    # Verify and update stock
-    prod = None
-    if product_id:
-        prod = db.query(Product).filter(Product.id == product_id).first()
-    elif product_name:
-        prod = db.query(Product).filter(Product.name.ilike(product_name.strip())).first()
-
-    if prod:
-        if prod.stock < quantity:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Only {prod.stock} pairs available in stock for '{prod.name}'"
-            )
-        prod.stock -= quantity
-        product_id = prod.id
-        product_name = prod.name
-        unit_price = prod.price
-
-    # Collision-proof sequential order number
-    order_number = generate_unique_order_number(db)
-    total_amount = round(unit_price * quantity, 2)
-
-    new_order = Order(
-        order_number=order_number,
+    return create_direct_cod_order(
+        db,
+        actor=current_user,
+        route="customer_orders",
+        idem_key=idem_key,
+        product_id=product_id,
+        product_name=product_name,
+        size=size,
+        quantity=quantity,
+        payment_method=item_in.payment_method or "COD",
         customer_id=current_user.id,
         customer_name=current_user.name,
         customer_phone=item_in.customer_phone or current_user.phone or "",
         delivery_address=item_in.delivery_address,
-        product_id=product_id,
-        product_name=product_name,
-        size=str(size),
-        quantity=quantity,
-        unit_price=unit_price,
-        total_amount=total_amount,
-        status="Pending",
-        payment_status="Paid",
-        delivery_status="Awaiting Artisan Confirmation",
-        customer_note=(item_in.customer_note or "").strip()
+        customer_note=(item_in.customer_note or "").strip(),
+        increment_profile_orders=True,
     )
-    db.add(new_order)
-
-    # Increment customer's order count in profile
-    if current_user.profile:
-        current_user.profile.total_orders = (current_user.profile.total_orders or 0) + 1
-
-    db.commit()
-    db.refresh(new_order)
-    return new_order
 
 @router.get("/my-orders", response_model=List[OrderOut])
 def get_my_orders(
@@ -207,6 +181,7 @@ def get_customer_profile(
         "phone": current_user.phone,
         "address": profile.address if profile else "",
         "city": profile.city if profile else "Kolhapur",
+        "state": (getattr(profile, "state", None) or "Maharashtra") if profile else "Maharashtra",
         "pincode": profile.pincode if profile else "",
         "total_orders": profile.total_orders if profile else 0
     }
@@ -218,9 +193,9 @@ def update_customer_profile(
     db: Session = Depends(get_db)
 ):
     if profile_in.name:
-        current_user.name = profile_in.name
-    if profile_in.phone:
-        current_user.phone = profile_in.phone
+        current_user.name = profile_in.name.strip()
+    if profile_in.phone is not None:
+        current_user.phone = profile_in.phone.strip()
 
     profile = db.query(CustomerProfile).filter(CustomerProfile.user_id == current_user.id).first()
     if not profile:
@@ -228,11 +203,13 @@ def update_customer_profile(
         db.add(profile)
 
     if profile_in.address is not None:
-        profile.address = profile_in.address
+        profile.address = profile_in.address.strip()
     if profile_in.city is not None:
-        profile.city = profile_in.city
+        profile.city = profile_in.city.strip()
+    if profile_in.state is not None:
+        profile.state = profile_in.state.strip()
     if profile_in.pincode is not None:
-        profile.pincode = profile_in.pincode
+        profile.pincode = validate_indian_pincode(profile_in.pincode)
 
     db.commit()
     return {"message": "Profile updated successfully"}
@@ -258,30 +235,15 @@ def cancel_pending_order(
 
     order.status = "Cancelled"
     order.delivery_status = "Cancelled by Customer"
-    order.updated_at = datetime.datetime.utcnow()
+    order.updated_at = utcnow_naive()
 
-    # Restore reserved product stock
-    if order.product_id:
-        prod = db.query(Product).filter(Product.id == order.product_id).first()
-        if prod:
-            prod.stock += order.quantity
-
-    # Flag linked online payment honestly
-    import json
-    payments = db.query(Payment).filter(Payment.customer_id == current_user.id).all()
-    refund_note = ""
-    for p in payments:
-        try:
-            ids = [int(x) for x in json.loads(p.order_ids or "[]")]
-        except (ValueError, TypeError):
-            ids = []
-        if order.id in ids:
-            if p.status == "Paid" and order.payment_status == "Paid":
-                order.payment_status = "Refund_Pending"
-                refund_note = " Refund is pending via Razorpay (5–7 business days)."
-            elif p.status == "Created":
-                p.status = "Failed"
-                order.payment_status = "Failed"
+    # Exact-once stock restoration & separate refund_status tracking
+    restore_stock_and_update_refund(db, order, reason="Cancelled by Customer")
+    refund_note = (
+        " Refund is pending via Razorpay (5–7 business days)."
+        if order.refund_status == "Refund_Pending"
+        else ""
+    )
 
     db.commit()
     db.refresh(order)
@@ -290,6 +252,8 @@ def cancel_pending_order(
         "order_number": order.order_number,
         "status": order.status,
         "payment_status": order.payment_status,
+        "refund_status": order.refund_status,
+        "stock_restored": order.stock_restored,
     }
 
 # --- 6. Order Receipt / Printable Invoice ---
@@ -318,6 +282,7 @@ def get_order_receipt(
                 "checkout_ref": p.checkout_ref,
                 "provider": p.provider,
                 "method": p.method,
+                "shipping_amount": getattr(p, "shipping_amount", 0.0) or 0.0,
                 "payment_id": p.provider_payment_id or "",
                 "status": p.status,
                 "paid_at": p.paid_at.strftime("%d %b %Y, %I:%M %p") if p.paid_at else "",
@@ -345,6 +310,7 @@ def get_order_receipt(
             "total_amount": order.total_amount,
             "status": order.status,
             "payment_status": order.payment_status,
+            "refund_status": getattr(order, "refund_status", "None") or "None",
             "delivery_status": order.delivery_status,
             "customer_note": order.customer_note or "",
             "created_at": order.created_at.strftime("%d %b %Y, %I:%M %p") if order.created_at else "",
@@ -482,7 +448,7 @@ def submit_product_review(
         existing.rating = review_in.rating
         existing.comment = (review_in.comment or "").strip()
         existing.order_id = delivered_order.id
-        existing.created_at = datetime.datetime.utcnow()
+        existing.created_at = utcnow_naive()
         target = existing
     else:
         target = ProductReview(

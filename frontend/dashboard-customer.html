@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Manage your Sanand Kolhapuri Footwear orders, wishlist, receipts, payments, and live delivery tracking.">
-    <meta name="theme-color" content="#0B0B0D">
+    <meta name="theme-color" content="#30231D">
     <title>Sanand Kolhapuri Footwear — Customer Portal</title>
     <link rel="icon" type="image/svg+xml" href="assets/logo-sanand-icon.svg">
     <link rel="stylesheet" href="style.css">
@@ -52,9 +52,9 @@
         }
 
         .notif-banner {
-            background: #FCF8EF;
+            background: var(--status-pending-bg);
             border: 1px solid var(--status-pending-border);
-            border-left: 3px solid var(--accent-gold);
+            border-left: 3px solid var(--brass);
             border-radius: var(--radius-md);
             padding: 12px 16px;
             margin-bottom: 18px;
@@ -63,15 +63,15 @@
             align-items: center;
             gap: 12px;
             font-size: 13px;
-            color: var(--leather-dark);
+            color: var(--espresso);
         }
 
         .cart-bar {
             position: fixed;
             bottom: 22px;
             right: 22px;
-            background: var(--leather-dark);
-            color: #FAF6F0;
+            background: var(--espresso);
+            color: var(--ivory);
             padding: 12px 20px;
             border-radius: 999px;
             box-shadow: var(--shadow-lg);
@@ -80,23 +80,23 @@
             gap: 12px;
             cursor: pointer;
             z-index: 1000;
-            border: 1px solid rgba(181, 137, 61, 0.55);
+            border: 1px solid var(--brass);
             font-size: 13.5px;
             font-weight: 600;
-            transition: transform 0.2s ease, background 0.2s ease;
+            transition: transform var(--t-fast), background var(--t-fast);
         }
 
         .cart-bar:hover {
             transform: translateY(-2px);
-            background: var(--primary-hover);
+            background: var(--leather);
         }
 
         .cart-badge {
-            background: var(--accent-gold);
-            color: #1A110C;
+            background: var(--brass);
+            color: var(--espresso-deep);
             padding: 2px 8px;
             border-radius: 999px;
-            font-weight: 800;
+            font-weight: 700;
             font-size: 12px;
         }
 
@@ -129,7 +129,7 @@
         .rating-inline {
             font-size: 12px;
             font-weight: 600;
-            color: #8A5A10;
+            color: var(--brass-deep);
             margin-left: auto;
         }
 
@@ -144,13 +144,13 @@
             background: none;
             border: none;
             cursor: pointer;
-            color: #D8CABA;
+            color: var(--border-card);
             padding: 0 2px;
             line-height: 1;
         }
 
         .star-picker button.lit {
-            color: #C28A2A;
+            color: var(--brass);
         }
 
         .order-actions-group {
@@ -170,14 +170,39 @@
             gap: 10px;
         }
 
+        .checkout-addr-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 0.85fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
         @media (max-width: 640px) {
             .customer-shell {
                 padding: 0 12px;
                 margin: 16px auto 84px auto;
             }
+            .customer-shell .card-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 10px;
+            }
+            .customer-shell .card-container .card {
+                padding: 14px;
+            }
+            .customer-shell .card-container .order-number {
+                font-size: 26px;
+            }
             .customer-tab-btn {
-                padding: 10px 12px;
+                padding: 11px 12px;
                 font-size: 12.5px;
+            }
+            .btn-logout,
+            .filter-pill,
+            .btn-xs {
+                min-height: 36px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
             }
             .cart-bar {
                 left: 12px;
@@ -186,7 +211,8 @@
                 justify-content: space-between;
                 padding: 12px 16px;
             }
-            .pay-methods-grid {
+            .pay-methods-grid,
+            .checkout-addr-grid {
                 grid-template-columns: 1fr;
             }
             .wish-btn {
@@ -321,6 +347,7 @@
                         <button type="button" class="filter-pill active" onclick="setCategoryFilter('all', this)">All</button>
                         <button type="button" class="filter-pill" onclick="setCategoryFilter('Men Traditional', this)">Traditional</button>
                         <button type="button" class="filter-pill" onclick="setCategoryFilter('Men Heritage', this)">Heritage</button>
+                        <button type="button" class="filter-pill" onclick="setCategoryFilter('Men Classic', this)">Kapashi</button>
                         <button type="button" class="filter-pill" onclick="setCategoryFilter('Premium Luxury', this)">Royal Shahu</button>
                         <button type="button" class="filter-pill" onclick="setCategoryFilter('Festive / Wedding', this)">Mojari</button>
                         <button type="button" class="filter-pill" onclick="setCategoryFilter('Unisex Casual', this)">Everyday</button>
@@ -424,16 +451,20 @@
                             <input type="tel" id="profPhone" placeholder="+91 98765 43210">
                         </div>
                         <div class="form-group">
-                            <label>City</label>
+                            <label for="profCity">City</label>
                             <input type="text" id="profCity" placeholder="Kolhapur">
                         </div>
+                        <div class="form-group">
+                            <label for="profState">State</label>
+                            <input type="text" id="profState" placeholder="Maharashtra">
+                        </div>
                         <div class="form-group" style="grid-column:1/-1;">
-                            <label>Delivery Address</label>
+                            <label for="profAddress">Delivery Address</label>
                             <input type="text" id="profAddress" placeholder="Street, Flat/Building, Landmark" required>
                         </div>
                         <div class="form-group">
-                            <label>Pincode</label>
-                            <input type="text" id="profPincode" placeholder="416001">
+                            <label for="profPincode">PIN Code (6 digits)</label>
+                            <input type="text" id="profPincode" inputmode="numeric" maxlength="6" pattern="[1-9][0-9]{5}" placeholder="416001">
                         </div>
                     </div>
                     <div class="form-actions" style="border:none; padding-top:10px;">
@@ -454,8 +485,8 @@
                             <input type="password" id="curPassword" autocomplete="current-password" required>
                         </div>
                         <div class="form-group">
-                            <label for="newPassword">New Password</label>
-                            <input type="password" id="newPassword" minlength="8" autocomplete="new-password" required>
+                            <label for="newPassword">New Password (min 8 characters)</label>
+                            <input type="password" id="newPassword" minlength="8" maxlength="128" autocomplete="new-password" placeholder="At least 8 characters" required>
                         </div>
                     </div>
                     <div class="form-actions" style="border:none; padding-top:10px;">
@@ -467,40 +498,92 @@
     </div>
 
     <!-- Floating Cart Bar -->
-    <div class="cart-bar" id="floatingCartBar" onclick="openCartModal()">
+    <button type="button" class="cart-bar" id="floatingCartBar" onclick="openCartModal()" aria-label="Open shopping cart and checkout">
         <span>Cart</span>
         <span class="cart-badge" id="floatingCartBadge">0</span>
         <span id="floatingCartTotal">₹0</span>
         <span style="text-decoration:underline;">Checkout &rarr;</span>
-    </div>
+    </button>
 
     <!-- Shopping Cart & Checkout Modal -->
-    <div class="modal-overlay" id="cartModal">
-        <div class="modal-content">
+    <div class="modal-overlay" id="cartModal" role="dialog" aria-modal="true" aria-labelledby="cartModalTitle" onclick="if(event.target === this) closeCartModal();">
+        <div class="modal-content" style="max-width:680px;">
             <div class="modal-header">
-                <h3>Cart &amp; Bespoke Checkout</h3>
-                <button type="button" class="modal-close" onclick="closeCartModal()">&times;</button>
+                <h3 id="cartModalTitle">Cart &amp; Checkout</h3>
+                <button type="button" class="modal-close" aria-label="Close cart" onclick="closeCartModal()">&times;</button>
             </div>
             <div class="modal-body">
+                <div id="checkoutModalAlert" class="alert-box" role="alert" aria-live="polite" style="display:none; margin-bottom:14px;"></div>
                 <div id="cartItemsContainer"></div>
-                <div style="margin-top:18px; border-top:1px solid var(--border-color); padding-top:16px;">
-                    <div style="display:flex; justify-content:space-between; align-items:baseline;">
-                        <span style="font-size:14px; font-weight:600; color:var(--text-secondary);">Total Payable</span>
-                        <span id="cartModalGrandTotal" style="font-family:var(--font-display); font-size:28px; font-weight:700; color:var(--leather-dark);">₹0</span>
+                <div id="checkoutDetailsWrap" style="margin-top:16px; padding-top:4px;">
+                    <div style="background:var(--linen-soft); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:14px 16px; margin-bottom:16px;">
+                        <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--text-secondary); margin-bottom:6px;">
+                            <span>Subtotal</span>
+                            <span id="cartModalSubtotal">₹0</span>
+                        </div>
+                        <div id="cartModalDiscountRow" style="display:none; justify-content:space-between; font-size:13px; color:var(--status-comp-text); margin-bottom:6px;">
+                            <span>MRP Savings</span>
+                            <span id="cartModalDiscount">-₹0</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--text-secondary); margin-bottom:8px;">
+                            <span>Shipping</span>
+                            <span id="cartModalShipping">Free</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:baseline; padding-top:8px; border-top:1px dashed var(--border-card);">
+                            <span style="font-size:14px; font-weight:700; color:var(--espresso);">Final Payable</span>
+                            <span id="cartModalGrandTotal" style="font-family:var(--font-display); font-size:28px; font-weight:600; color:var(--espresso);">₹0</span>
+                        </div>
                     </div>
 
-                    <div class="form-group" style="margin-top:14px;">
-                        <label>Contact Phone Number <span class="required">*</span></label>
-                        <input type="tel" id="checkoutPhone" placeholder="+91 98765 43210" required>
+                    <div class="two-col-form" style="gap:10px;">
+                        <div class="form-group">
+                            <label for="checkoutName">Full Name <span class="required">*</span></label>
+                            <input type="text" id="checkoutName" readonly style="background:var(--linen-soft);">
+                        </div>
+                        <div class="form-group">
+                            <label for="checkoutEmail">Email Address</label>
+                            <input type="email" id="checkoutEmail" readonly style="background:var(--linen-soft);">
+                        </div>
                     </div>
 
-                    <div class="form-group" style="margin-top:12px;">
-                        <label>Delivery Address <span class="required">*</span></label>
-                        <input type="text" id="checkoutAddress" placeholder="Full delivery address for courier pickup" required>
+                    <div class="form-group" style="margin-top:10px;">
+                        <label for="checkoutPhone">Mobile Number <span class="required">*</span></label>
+                        <input type="tel" id="checkoutPhone" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" required>
                     </div>
 
-                    <div class="form-group" style="margin-top:12px;">
-                        <label>Custom Fit / Gift Note (Optional)</label>
+                    <div class="form-group" style="margin-top:10px;">
+                        <label for="checkoutAddress">House No. &amp; Street <span class="required">*</span></label>
+                        <input type="text" id="checkoutAddress" autocomplete="street-address" placeholder="Flat 402, Rajwada Residency" required>
+                    </div>
+
+                    <div class="two-col-form" style="gap:10px; margin-top:10px;">
+                        <div class="form-group">
+                            <label for="checkoutLandmark">Landmark (Optional)</label>
+                            <input type="text" id="checkoutLandmark" placeholder="Near Rankala Lake">
+                        </div>
+                        <div class="form-group">
+                            <label for="checkoutArea">Area / Locality <span class="required">*</span></label>
+                            <input type="text" id="checkoutArea" placeholder="Shivaji Park" required>
+                        </div>
+                    </div>
+
+                    <div class="checkout-addr-grid">
+                        <div class="form-group">
+                            <label for="checkoutCity">City <span class="required">*</span></label>
+                            <input type="text" id="checkoutCity" placeholder="Kolhapur" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="checkoutState">State <span class="required">*</span></label>
+                            <input type="text" id="checkoutState" placeholder="Maharashtra" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="checkoutPincode">PIN Code <span class="required">*</span></label>
+                            <input type="text" id="checkoutPincode" inputmode="numeric" maxlength="6" pattern="[1-9][0-9]{5}" placeholder="416001" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top:10px;">
+                        <label for="checkoutNote">Custom Fit / Gift Note (Optional)</label>
                         <textarea id="checkoutNote" rows="2" placeholder="e.g. Wide feet fit, include gift box, call before delivery"></textarea>
                     </div>
 
@@ -519,11 +602,33 @@
                         <p id="paymentModeHint" style="margin:8px 0 0 0; font-size:12px; color:var(--text-muted);"></p>
                     </div>
 
-                    <button type="button" id="checkoutSubmitBtn" class="btn btn-dark" style="width:100%; margin-top:16px; padding:12px; font-size:14.5px;" onclick="submitOrderFromCart()">
-                        Proceed to Pay &amp; Place Order
+                    <button type="button" id="checkoutSubmitBtn" class="btn btn-dark" style="width:100%; margin-top:16px; padding:13px; font-size:14px;" onclick="submitOrderFromCart()">
+                        Place Order
                     </button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Order Confirmation Modal -->
+    <div class="modal-overlay" id="orderConfirmModal" role="dialog" aria-modal="true" aria-labelledby="orderConfirmTitle" onclick="if(event.target === this) closeOrderConfirmModal();">
+        <div class="modal-content" style="max-width:560px;">
+            <div class="modal-header" style="background:var(--status-comp-bg); border-bottom-color:var(--status-comp-border);">
+                <h3 id="orderConfirmTitle" style="color:var(--status-comp-text);">Order Confirmed</h3>
+                <button type="button" class="modal-close" aria-label="Close confirmation" onclick="closeOrderConfirmModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="orderConfirmBody"></div>
+        </div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div class="modal-overlay" id="orderDetailModal" role="dialog" aria-modal="true" aria-labelledby="orderDetailTitle" onclick="if(event.target === this) closeOrderDetailModal();">
+        <div class="modal-content" style="max-width:560px;">
+            <div class="modal-header">
+                <h3 id="orderDetailTitle">Order Details</h3>
+                <button type="button" class="modal-close" aria-label="Close order details" onclick="closeOrderDetailModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="orderDetailBody">Loading order details...</div>
         </div>
     </div>
 
@@ -556,7 +661,7 @@
                 <button type="button" class="modal-close" onclick="closeReceiptModal()">&times;</button>
             </div>
             <div class="modal-body" id="receiptBody">Loading receipt...</div>
-            <div class="no-print" style="padding:14px 24px; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:10px; background:#FCFAF7;">
+            <div class="no-print" style="padding:14px 24px; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:10px; background:var(--linen-soft);">
                 <button type="button" class="btn btn-secondary" onclick="closeReceiptModal()">Close</button>
                 <button type="button" class="btn btn-dark" onclick="window.print()">Print / Save PDF</button>
             </div>
@@ -599,15 +704,15 @@
                 <button type="button" class="modal-close" aria-label="Close size guide" onclick="closeCustSizeChart()">&times;</button>
             </div>
             <div class="modal-body">
-                <video id="custSizeGuideVideo" controls playsinline preload="metadata" poster="assets/size-guide-poster.jpg" aria-label="Step-by-step foot measurement video guide" style="width:100%; aspect-ratio:16/9; border-radius:10px; border:1.5px solid #111113; display:block; background:#0B0B0D; margin-bottom:12px;">
+                <video id="custSizeGuideVideo" controls playsinline preload="metadata" poster="assets/size-guide-poster.jpg" aria-label="Step-by-step foot measurement video guide" style="width:100%; aspect-ratio:16/9; border-radius:var(--radius-md); border:1px solid var(--brass); display:block; background:var(--espresso-deep); margin-bottom:12px;">
                     <source src="assets/size-guide.webm" type="video/webm">
                     Your browser does not support HTML5 WebM video playback. Follow the steps below to measure your foot.
                 </video>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:8px; margin-bottom:12px;">
-                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:#E25B25; font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 1</strong>Paper flat against wall.</div>
-                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:#E25B25; font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 2</strong>Mark longest toe tip.</div>
-                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:#E25B25; font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 3</strong>Measure wall to mark (cm).</div>
-                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:#E25B25; font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 4</strong>Match UK size below.</div>
+                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:var(--leather); font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 1</strong>Paper flat against wall.</div>
+                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:var(--leather); font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 2</strong>Mark longest toe tip.</div>
+                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:var(--leather); font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 3</strong>Measure wall to mark (cm).</div>
+                    <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; font-size:11px; line-height:1.35; color:var(--text-secondary);"><strong style="display:block; color:var(--leather); font-size:10px; text-transform:uppercase; letter-spacing:0.05em;">Step 4</strong>Match UK size below.</div>
                 </div>
                 <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px 0;">
                     Handmade leather softens and molds naturally with wear. If between sizes, choose the larger size.

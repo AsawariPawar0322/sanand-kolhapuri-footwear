@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Sanand favicon">
-  <rect width="64" height="64" rx="14" fill="#18120E"/>
-  <g transform="translate(32 32) rotate(-30) translate(-32 -32)">
+  <rect width="64" height="64" rx="14" fill="#30231D"/>
+  <g transform="translate(32 32) rotate(-28) translate(-32 -32)">
     <path d="M 8 32 C 8 22, 16 18, 28 19 C 38 19, 48 16, 54 22 C 59 27, 58 36, 52 40 C 44 45, 34 43, 25 43 C 15 44, 8 40, 8 32 Z"
-          fill="#FAF6F0" stroke="#C99A3B" stroke-width="2"/>
+          fill="#F8F5EE" stroke="#B28A55" stroke-width="2"/>
     <path d="M 38 18 C 41 26, 41 35, 38 43 L 43 42 C 46 35, 46 26, 43 18 Z"
-          fill="#B65326"/>
-    <ellipse cx="50" cy="29" rx="4" ry="3" fill="none" stroke="#B65326" stroke-width="2"/>
-    <text x="24" y="36" text-anchor="middle" font-family="Anton, Impact, Arial, sans-serif" font-size="14" font-weight="900" fill="#18120E">S</text>
+          fill="#704B35"/>
+    <ellipse cx="50" cy="29" rx="4" ry="3" fill="none" stroke="#704B35" stroke-width="2"/>
+    <text x="24" y="36" text-anchor="middle" font-family="'Playfair Display', Georgia, serif" font-size="14" font-weight="700" fill="#30231D">S</text>
   </g>
 </svg>
-

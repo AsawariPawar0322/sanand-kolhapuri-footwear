@@ -12,13 +12,49 @@ let productRatings = {};
 let cart = [];
 let activeCategory = "all";
 let activeOrderFilter = "all";
-let publicConfig = { payment_mode: "sandbox", cod_enabled: true, razorpay_enabled: false };
+let currentCheckoutIdemKey = null;
+let publicConfig = { payment_mode: "sandbox", cod_enabled: true, razorpay_enabled: false, shipping_fee: 0, free_shipping_threshold: 0 };
 let pendingSandboxCheckout = null;
 let activeReviewProductId = null;
 let activeReviewRating = 5;
 const selectedSizes = {};
 const wishlistSizes = {};
 let isSubmittingOrder = false;
+
+function generateIdempotencyKey() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return `chk_${window.crypto.randomUUID()}`;
+    }
+    return `chk_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function persistCart() {
+    if (window.CartStore) CartStore.write(cart);
+}
+
+function showCheckoutModalAlert(msg, type = "error") {
+    const box = document.getElementById("checkoutModalAlert");
+    if (!box) {
+        showCustomerAlert(msg, type);
+        return;
+    }
+    if (!msg) {
+        box.style.display = "none";
+        box.textContent = "";
+        return;
+    }
+    box.className = `alert-box alert-${type}`;
+    box.textContent = String(msg);
+    box.style.display = "flex";
+}
+
+function computeShippingFee(subtotal) {
+    const fee = Math.max(0, Number(publicConfig.shipping_fee || 0));
+    if (!fee || subtotal <= 0) return 0;
+    const threshold = Number(publicConfig.free_shipping_threshold || 0);
+    if (threshold > 0 && subtotal >= threshold) return 0;
+    return fee;
+}
 
 async function initCustomerDashboard() {
     cart = [];
@@ -29,6 +65,10 @@ async function initCustomerDashboard() {
         if (welcomeEl) welcomeEl.textContent = `Namaste, ${user.name}`;
         const phoneInput = document.getElementById("checkoutPhone");
         if (phoneInput && user.phone) phoneInput.value = user.phone;
+        const nameInput = document.getElementById("checkoutName");
+        if (nameInput) nameInput.value = user.name || "";
+        const emailInput = document.getElementById("checkoutEmail");
+        if (emailInput) emailInput.value = user.email || "";
     }
 
     try {
@@ -46,8 +86,8 @@ async function initCustomerDashboard() {
         loadCustomerPayments(),
         loadCustomerProfileData()
     ]);
+    restorePersistentCart();
     updateCartUI();
-    restorePendingItemFromProductPage();
 
     // Live order sync every 10s when tab is visible
     setInterval(async () => {
@@ -56,42 +96,89 @@ async function initCustomerDashboard() {
             await loadCustomerOrders();
         }
     }, 10000);
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            closeCartModal();
+            closeOrderConfirmModal();
+            closeOrderDetailModal();
+            closeReceiptModal();
+            closeReviewModal();
+            closeCustSizeChart();
+        }
+    });
 }
 
-function restorePendingItemFromProductPage() {
+function restorePersistentCart() {
     try {
+        const user = Auth.getUser();
+        let rawList = (user && user.id && window.CartStore)
+            ? CartStore.mergeGuestIntoUser(user.id)
+            : (window.CartStore ? CartStore.read() : []);
         const pendingRaw = sessionStorage.getItem("artisanos_pending_item");
-        if (!pendingRaw) return;
-        sessionStorage.removeItem("artisanos_pending_item");
-        const pending = JSON.parse(pendingRaw);
-        if (!pending || !pending.productId) return;
-        const liveProd = allProducts.find(p => p.id === pending.productId);
-        if (liveProd && liveProd.stock > 0) {
-            const qty = Math.min(liveProd.stock, Math.max(1, parseInt(pending.quantity, 10) || 1));
-            const sizeStr = String(pending.size || "8");
-            const specStr = String(pending.customSpec || "").trim();
+        let shouldOpenCart = sessionStorage.getItem("sanand_open_cart") === "1";
+        sessionStorage.removeItem("sanand_open_cart");
+        if (pendingRaw) {
+            sessionStorage.removeItem("artisanos_pending_item");
+            const pending = JSON.parse(pendingRaw);
+            if (pending && pending.productId) {
+                rawList.push(pending);
+                if (pending.buyNow) shouldOpenCart = true;
+            }
+        }
+
+        // Revalidate every item against authoritative backend catalog (active status, price, MRP, stock, valid sizes)
+        cart = [];
+        let skippedCount = 0;
+        let adjustedCount = 0;
+        rawList.forEach(item => {
+            const liveProd = allProducts.find(p => p.id === Number(item.productId));
+            if (!liveProd || liveProd.stock <= 0) {
+                skippedCount += 1;
+                return;
+            }
+            const validSizes = String(liveProd.available_sizes || "").split(",").map(s => s.trim()).filter(Boolean);
+            const sizeStr = String(item.size || "").trim();
+            if (!sizeStr || (validSizes.length && !validSizes.includes(sizeStr))) {
+                skippedCount += 1;
+                return;
+            }
+            const requestedQty = Math.max(1, parseInt(item.quantity, 10) || 1);
+            const qty = Math.min(liveProd.stock, requestedQty);
+            if (qty < requestedQty) adjustedCount += 1;
+            const specStr = String(item.customSpec || "").trim();
             const existing = cart.find(i => i.productId === liveProd.id && i.size === sizeStr && (i.customSpec || "") === specStr);
             if (existing) {
-                existing.quantity = Math.min(liveProd.stock, existing.quantity + qty);
+                const next = Math.min(liveProd.stock, existing.quantity + qty);
+                if (next < existing.quantity + qty) adjustedCount += 1;
+                existing.quantity = next;
             } else {
                 cart.push({
                     productId: liveProd.id,
                     productName: liveProd.name,
+                    imageUrl: liveProd.image_url || "assets/classic-kolhapuri.jpg",
                     size: sizeStr,
-                    price: liveProd.price,
+                    price: Number(liveProd.price),
+                    mrp: liveProd.mrp ? Number(liveProd.mrp) : null,
                     quantity: qty,
                     maxStock: liveProd.stock,
-                    customColors: pending.customColors || null,
+                    customColors: item.customColors || null,
                     customSpec: specStr
                 });
             }
-            updateCartUI();
-            const customLabel = specStr ? " with your custom colors" : "";
-            showCustomerAlert(`Added "${liveProd.name}" (Size ${sizeStr})${customLabel} to your cart.`, "success");
-            if (pending.buyNow) openCartModal();
+        });
+        persistCart();
+        if (skippedCount > 0 || adjustedCount > 0) {
+            const parts = [];
+            if (skippedCount > 0) parts.push(`${skippedCount} unavailable item(s) removed`);
+            if (adjustedCount > 0) parts.push(`${adjustedCount} item quantity adjusted to live stock`);
+            showCustomerAlert(`Cart updated from live workshop stock: ${parts.join(", ")}.`, "info");
+        }
+        if (shouldOpenCart && cart.length > 0) {
+            openCartModal();
         }
     } catch (e) {
-        console.warn("Pending item restore skipped:", e);
+        console.warn("Cart restore skipped:", e);
     }
 }
 
@@ -334,10 +421,20 @@ function setCategoryFilter(category, buttonElem) {
 // --- Cart ---
 function addToCart(productId) {
     const product = allProducts.find(p => p.id === productId);
-    if (!product || product.stock <= 0) return;
+    if (!product || product.stock <= 0) {
+        showCustomerAlert("This pair is currently out of stock.", "error");
+        return;
+    }
 
-    const size = selectedSizes[productId] || "8";
-    const existing = cart.find(item => item.productId === productId && item.size === size && !(item.customSpec || ""));
+    const size = selectedSizes[productId] || "";
+    const validSizes = String(product.available_sizes || "").split(",").map(s => s.trim()).filter(Boolean);
+    if (!size || (validSizes.length && !validSizes.includes(String(size)))) {
+        showCustomerAlert("Please select a valid UK size before adding to cart.", "error");
+        return;
+    }
+
+    currentCheckoutIdemKey = null;
+    const existing = cart.find(item => item.productId === productId && item.size === String(size) && !(item.customSpec || ""));
     if (existing) {
         if (existing.quantity >= product.stock) {
             showCustomerAlert(`Only ${product.stock} pairs available in stock.`, "info");
@@ -348,15 +445,17 @@ function addToCart(productId) {
         cart.push({
             productId: product.id,
             productName: product.name,
-            size,
-            price: product.price,
+            imageUrl: product.image_url || "assets/classic-kolhapuri.jpg",
+            size: String(size),
+            price: Number(product.price),
+            mrp: product.mrp ? Number(product.mrp) : null,
             quantity: 1,
             maxStock: product.stock,
             customSpec: ""
         });
     }
     updateCartUI();
-    showCustomerAlert(`Added "${product.name}" (Size ${size}) to cart.`, "success");
+    showCustomerAlert(`Added "${product.name}" (UK ${size}) to cart.`, "success");
 }
 
 function reorderItem(orderId) {
@@ -393,14 +492,27 @@ function reorderItem(orderId) {
 
 function updateCartUI() {
     const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
-    const grandTotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+    const subtotal = cart.reduce((s, i) => s + Number(i.price) * i.quantity, 0);
+    const discount = cart.reduce((s, i) => {
+        const mrp = Number(i.mrp || 0);
+        const price = Number(i.price || 0);
+        return mrp > price ? s + (mrp - price) * i.quantity : s;
+    }, 0);
+    const shipping = computeShippingFee(subtotal);
+    const grandTotal = subtotal + shipping;
     const el = (id) => document.getElementById(id);
     if (el("cartCountBtn")) el("cartCountBtn").textContent = totalItems;
     if (el("custCartItemsCount")) el("custCartItemsCount").textContent = totalItems;
     if (el("floatingCartBadge")) el("floatingCartBadge").textContent = totalItems;
     if (el("floatingCartTotal")) el("floatingCartTotal").textContent = `₹${grandTotal.toLocaleString("en-IN")}`;
+    if (el("cartModalSubtotal")) el("cartModalSubtotal").textContent = `₹${subtotal.toLocaleString("en-IN")}`;
+    if (el("cartModalDiscountRow")) el("cartModalDiscountRow").style.display = discount > 0 ? "flex" : "none";
+    if (el("cartModalDiscount")) el("cartModalDiscount").textContent = `-₹${discount.toLocaleString("en-IN")}`;
+    if (el("cartModalShipping")) el("cartModalShipping").textContent = shipping > 0 ? `₹${shipping.toLocaleString("en-IN")}` : "Free";
     if (el("cartModalGrandTotal")) el("cartModalGrandTotal").textContent = `₹${grandTotal.toLocaleString("en-IN")}`;
     if (el("floatingCartBar")) el("floatingCartBar").style.display = totalItems > 0 ? "flex" : "none";
+    if (el("checkoutDetailsWrap")) el("checkoutDetailsWrap").style.display = totalItems > 0 ? "block" : "none";
+    persistCart();
     renderCartModalItems();
 }
 
@@ -408,10 +520,17 @@ function renderCartModalItems() {
     const container = document.getElementById("cartItemsContainer");
     if (!container) return;
     if (!cart.length) {
-        container.innerHTML = `<div class="empty-state" style="padding:24px;">Your shopping cart is empty.</div>`;
+        container.innerHTML = `
+            <div class="empty-state" style="padding:36px 20px;">
+                <p style="font-family:var(--font-display); font-size:22px; color:var(--espresso); margin:0 0 6px 0;">Your Cart Is Empty</p>
+                <p style="font-size:13.5px; color:var(--text-muted); margin:0 0 18px 0;">Explore our handcrafted Kolhapuri chappals and choose your UK size to get started.</p>
+                <button type="button" class="btn btn-dark" onclick="closeCartModal(); switchCustomerTab('browse');">Browse Chappals</button>
+            </div>
+        `;
         return;
     }
     container.innerHTML = cart.map((item, idx) => {
+        const imgUrl = item.imageUrl || (allProducts.find(p => p.id === item.productId)?.image_url) || "assets/classic-kolhapuri.jpg";
         const swatchParts = item.customColors
             ? [
                 item.customColors.sole ? { label: "Sole", hex: item.customColors.sole } : null,
@@ -421,25 +540,31 @@ function renderCartModalItems() {
             : [];
         const swatchDots = swatchParts.length
             ? `<span style="display:inline-flex; gap:3px; vertical-align:middle; margin-right:5px;">
-                ${swatchParts.map(pt => `<span style="width:10px; height:10px; border-radius:50%; background:${escapeHtml(pt.hex)}; border:1px solid #111113; display:inline-block;" title="${pt.label}: ${escapeHtml(pt.hex)}"></span>`).join("")}
+                ${swatchParts.map(pt => `<span style="width:10px; height:10px; border-radius:50%; background:${escapeHtml(pt.hex)}; border:1px solid var(--espresso); display:inline-block;" title="${escapeHtml(pt.label)}: ${escapeHtml(pt.hex)}"></span>`).join("")}
                </span>`
             : "";
         const customHtml = item.customSpec
-            ? `<div style="font-size:11px; color:#524D45; background:#F4EFE7; border:1px solid #D4CFC6; border-radius:6px; padding:4px 8px; margin-top:4px; max-width:340px;">${swatchDots}${escapeHtml(item.customSpec)}</div>`
+            ? `<div style="font-size:11px; color:var(--text-secondary); background:var(--linen-soft); border:1px solid var(--border-card); border-radius:4px; padding:4px 8px; margin-top:4px; max-width:320px;">${swatchDots}${escapeHtml(item.customSpec)}</div>`
+            : "";
+        const mrpHtml = item.mrp && item.mrp > item.price
+            ? ` <small style="text-decoration:line-through; color:var(--text-muted);">₹${Number(item.mrp).toLocaleString("en-IN")}</small>`
             : "";
         return `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid #F0E8DC;">
-            <div>
-                <strong style="color:var(--leather-dark);">${escapeHtml(item.productName)}</strong>
-                <div style="font-size:12px; color:var(--text-muted);">Size ${escapeHtml(item.size)} &middot; ₹${Number(item.price).toLocaleString("en-IN")} each</div>
-                ${customHtml}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border-color); flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:210px;">
+                <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.productName)}" style="width:68px; height:52px; object-fit:cover; border-radius:4px; border:1px solid var(--border-color); flex-shrink:0;">
+                <div>
+                    <strong style="color:var(--espresso); font-size:14px;">${escapeHtml(item.productName)}</strong>
+                    <div style="font-size:12px; color:var(--text-muted);">UK ${escapeHtml(item.size)} &middot; ₹${Number(item.price).toLocaleString("en-IN")} each${mrpHtml}</div>
+                    ${customHtml}
+                </div>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-                <button type="button" class="btn-action" onclick="changeCartQty(${idx}, -1)">−</button>
-                <span style="font-weight:700; min-width:20px; text-align:center;">${item.quantity}</span>
-                <button type="button" class="btn-action" onclick="changeCartQty(${idx}, 1)">+</button>
-                <span style="font-weight:700; min-width:66px; text-align:right;">₹${Number(item.price * item.quantity).toLocaleString("en-IN")}</span>
-                <button type="button" style="background:none; border:none; color:var(--status-canc-text); cursor:pointer; font-size:16px;" title="Remove" onclick="removeCartItem(${idx})">&times;</button>
+                <button type="button" class="btn-action" aria-label="Decrease quantity of ${escapeHtml(item.productName)}" onclick="changeCartQty(${idx}, -1)">−</button>
+                <span style="font-weight:700; min-width:22px; text-align:center;">${item.quantity}</span>
+                <button type="button" class="btn-action" aria-label="Increase quantity of ${escapeHtml(item.productName)}" onclick="changeCartQty(${idx}, 1)">+</button>
+                <span style="font-weight:700; min-width:70px; text-align:right; color:var(--espresso);">₹${Number(item.price * item.quantity).toLocaleString("en-IN")}</span>
+                <button type="button" style="background:none; border:none; color:var(--status-canc-text); cursor:pointer; font-size:18px; width:28px; height:28px;" aria-label="Remove ${escapeHtml(item.productName)}" title="Remove" onclick="removeCartItem(${idx})">&times;</button>
             </div>
         </div>`;
     }).join("");
@@ -447,6 +572,7 @@ function renderCartModalItems() {
 
 function changeCartQty(index, delta) {
     if (!cart[index]) return;
+    currentCheckoutIdemKey = null;
     const next = cart[index].quantity + delta;
     if (next <= 0) {
         cart.splice(index, 1);
@@ -458,20 +584,102 @@ function changeCartQty(index, delta) {
     updateCartUI();
 }
 
-function removeCartItem(index) { cart.splice(index, 1); updateCartUI(); }
-function openCartModal() { const m = document.getElementById("cartModal"); if (m) m.style.display = "flex"; }
+function removeCartItem(index) {
+    currentCheckoutIdemKey = null;
+    cart.splice(index, 1);
+    updateCartUI();
+}
+function openCartModal() {
+    showCheckoutModalAlert("");
+    if (!currentCheckoutIdemKey) currentCheckoutIdemKey = generateIdempotencyKey();
+    const m = document.getElementById("cartModal");
+    if (m) m.style.display = "flex";
+}
 function closeCartModal() { const m = document.getElementById("cartModal"); if (m) m.style.display = "none"; }
+function closeOrderConfirmModal() { const m = document.getElementById("orderConfirmModal"); if (m) m.style.display = "none"; }
+function closeOrderDetailModal() { const m = document.getElementById("orderDetailModal"); if (m) m.style.display = "none"; }
+
+async function openOrderDetailModal(orderId) {
+    const modal = document.getElementById("orderDetailModal");
+    const body = document.getElementById("orderDetailBody");
+    if (!modal || !body) return;
+    body.innerHTML = `<div class="empty-state">Loading order details...</div>`;
+    modal.style.display = "flex";
+    try {
+        const o = await API.request(`/customer/orders/${encodeURIComponent(orderId)}`);
+        body.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+                <strong style="font-family:var(--font-display); font-size:22px; color:var(--espresso);">#${escapeHtml(o.order_number)}</strong>
+                <span class="badge ${getBadgeClass(o.status)}">${escapeHtml(o.status)}</span>
+            </div>
+            <div style="background:var(--linen-soft); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:14px 16px; font-size:13.5px; line-height:1.6; margin-bottom:14px;">
+                <div><strong>Product:</strong> ${escapeHtml(o.product_name)}</div>
+                <div><strong>Size / Qty:</strong> UK ${escapeHtml(String(o.size))} &middot; ${Number(o.quantity)} pair${o.quantity > 1 ? "s" : ""}</div>
+                <div><strong>Unit Price:</strong> ₹${Number(o.unit_price).toLocaleString("en-IN")}</div>
+                <div><strong>Total:</strong> <strong>₹${Number(o.total_amount).toLocaleString("en-IN")}</strong></div>
+                <div><strong>Payment:</strong> ${getPaymentBadge(o.payment_status, o.refund_status)}</div>
+                <div><strong>Delivery Status:</strong> ${escapeHtml(o.delivery_status || "Pending")}</div>
+                <div><strong>Address:</strong> ${escapeHtml(o.delivery_address || "—")}</div>
+                ${o.customer_phone ? `<div><strong>Mobile:</strong> ${escapeHtml(o.customer_phone)}</div>` : ""}
+                ${o.customer_note ? `<div><strong>Note:</strong> ${escapeHtml(o.customer_note)}</div>` : ""}
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+                <button type="button" class="btn btn-secondary" onclick="closeOrderDetailModal(); openReceiptModal(${Number(o.id)});">Receipt</button>
+                <button type="button" class="btn btn-dark" onclick="closeOrderDetailModal(); trackCustomerOrder('${escapeHtml(o.order_number)}');">Track Order</button>
+            </div>
+        `;
+    } catch (err) {
+        body.innerHTML = `<div class="empty-state">${escapeHtml(err.message || "Could not load order details.")}</div>`;
+    }
+}
 
 // --- Checkout & Payments ---
-async function finalizeCheckoutSuccess(orders, paymentLabel) {
+async function finalizeCheckoutSuccess(orders, paymentLabel, paymentObj = null) {
     cart = [];
+    currentCheckoutIdemKey = null;
+    if (window.CartStore) CartStore.clearActive();
     const noteEl = document.getElementById("checkoutNote");
     if (noteEl) noteEl.value = "";
     updateCartUI();
     closeCartModal();
 
+    const firstOrder = orders && orders[0];
     const orderNumbersStr = orders.map(o => `#${o.order_number}`).join(", ");
     showCustomerAlert(`Order ${orderNumbersStr} placed (${paymentLabel}). Sent to Bhanudas's workshop.`, "success");
+
+    const confirmModal = document.getElementById("orderConfirmModal");
+    const confirmBody = document.getElementById("orderConfirmBody");
+    if (confirmModal && confirmBody && firstOrder) {
+        const total = paymentObj ? Number(paymentObj.amount || 0) : orders.reduce((s, o) => s + Number(o.total_amount || 0), 0);
+        const shipping = paymentObj ? Number(paymentObj.shipping_amount || 0) : 0;
+        const checkoutRef = paymentObj ? paymentObj.checkout_ref : "";
+        const methodLabel = paymentObj ? (paymentObj.method === "COD" ? "Cash on Delivery" : "Online Payment (Razorpay)") : paymentLabel;
+        const orderDate = firstOrder.created_at || new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+        const itemsListHtml = orders.map(o =>
+            `<li style="margin-bottom:4px;"><strong>${escapeHtml(o.product_name)}</strong> &mdash; UK ${escapeHtml(String(o.size))} &times; ${Number(o.quantity)} (₹${Number(o.total_amount).toLocaleString("en-IN")})</li>`
+        ).join("");
+        confirmBody.innerHTML = `
+            <p style="margin:0 0 12px 0; font-size:14px; color:var(--text-secondary);">Thank you for ordering from Sanand Kolhapuri Footwear. Your order has been saved directly to Bhanudas's workshop queue.</p>
+            <div style="background:var(--linen-soft); border:1px solid var(--border-card); border-radius:var(--radius-sm); padding:14px 16px; font-size:13.5px; line-height:1.55; margin-bottom:16px;">
+                <div><strong>Order Number(s):</strong> ${escapeHtml(orderNumbersStr)}</div>
+                <div><strong>Order Date:</strong> ${escapeHtml(orderDate)}</div>
+                ${checkoutRef ? `<div><strong>Payment Ref:</strong> ${escapeHtml(checkoutRef)}</div>` : ""}
+                <div><strong>Payment Method:</strong> ${escapeHtml(methodLabel)}</div>
+                <div><strong>Payment Status:</strong> ${escapeHtml(paymentLabel)}</div>
+                <div><strong>Order Status:</strong> ${escapeHtml(firstOrder.status || "Pending")}</div>
+                <div style="margin-top:6px;"><strong>Delivery Address:</strong> ${escapeHtml(firstOrder.delivery_address || "—")}</div>
+                <div style="margin-top:8px;"><strong>Products Purchased:</strong><ul style="margin:4px 0 8px 18px; padding:0;">${itemsListHtml}</ul></div>
+                <div><strong>Shipping:</strong> ${shipping > 0 ? `₹${shipping.toLocaleString("en-IN")}` : "Free"}</div>
+                <div style="margin-top:6px; font-family:var(--font-display); font-size:22px; color:var(--espresso);"><strong>${paymentObj && paymentObj.status === "Paid" ? "Amount Paid:" : "Amount Payable:"}</strong> ₹${total.toLocaleString("en-IN")}</div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-dark" onclick="closeOrderConfirmModal(); openOrderDetailModal(${Number(firstOrder.id)});">View Order Details</button>
+                <button type="button" class="btn btn-secondary" onclick="closeOrderConfirmModal(); trackCustomerOrder('${escapeHtml(firstOrder.order_number)}');">Track Order</button>
+                <button type="button" class="btn btn-secondary" onclick="closeOrderConfirmModal(); switchCustomerTab('browse');">Continue Shopping</button>
+            </div>
+        `;
+        confirmModal.style.display = "flex";
+    }
 
     await Promise.all([loadCustomerStats(), loadCustomerOrders(), loadCustomerProducts(), loadCustomerPayments()]);
     switchCustomerTab("orders");
@@ -479,19 +687,58 @@ async function finalizeCheckoutSuccess(orders, paymentLabel) {
 
 async function submitOrderFromCart() {
     if (isSubmittingOrder) return;
+    showCheckoutModalAlert("");
     if (!cart.length) {
-        showCustomerAlert("Your cart is empty. Please add a pair first.", "error");
+        showCheckoutModalAlert("Your cart is empty. Please add a pair first.", "error");
         return;
     }
     const addressInput = document.getElementById("checkoutAddress");
+    const landmarkInput = document.getElementById("checkoutLandmark");
+    const areaInput = document.getElementById("checkoutArea");
+    const cityInput = document.getElementById("checkoutCity");
+    const stateInput = document.getElementById("checkoutState");
+    const pinInput = document.getElementById("checkoutPincode");
+    const phoneInput = document.getElementById("checkoutPhone");
+
     const address = (addressInput?.value || "").trim();
-    if (!address) {
-        showCustomerAlert("Please enter your complete delivery address.", "error");
+    const landmark = (landmarkInput?.value || "").trim();
+    const area = (areaInput?.value || "").trim();
+    const city = (cityInput?.value || "").trim();
+    const state = (stateInput?.value || "").trim();
+    const pincode = (pinInput?.value || "").trim();
+    const phone = (phoneInput?.value || "").trim();
+
+    if (!phone || phone.replace(/\D/g, "").length < 10) {
+        showCheckoutModalAlert("Please enter a valid 10-digit mobile number.", "error");
+        if (phoneInput) phoneInput.focus();
+        return;
+    }
+    if (!address || address.length < 5) {
+        showCheckoutModalAlert("Please enter your house number and street address.", "error");
         if (addressInput) addressInput.focus();
         return;
     }
+    if (!area) {
+        showCheckoutModalAlert("Please enter your area or locality.", "error");
+        if (areaInput) areaInput.focus();
+        return;
+    }
+    if (!city) {
+        showCheckoutModalAlert("Please enter your city.", "error");
+        if (cityInput) cityInput.focus();
+        return;
+    }
+    if (!state) {
+        showCheckoutModalAlert("Please enter your state.", "error");
+        if (stateInput) stateInput.focus();
+        return;
+    }
+    if (!/^[1-9]\d{5}$/.test(pincode)) {
+        showCheckoutModalAlert("Please enter a valid 6-digit Indian PIN code (e.g. 416001).", "error");
+        if (pinInput) pinInput.focus();
+        return;
+    }
 
-    const phone = (document.getElementById("checkoutPhone")?.value || "").trim();
     const rawNote = (document.getElementById("checkoutNote")?.value || "").trim();
     const customSpecNotes = cart
         .filter(item => (item.customSpec || "").trim())
@@ -500,8 +747,10 @@ async function submitOrderFromCart() {
     const methodEl = document.querySelector('input[name="paymentMethod"]:checked');
     const paymentMethod = methodEl ? methodEl.value : "ONLINE";
 
+    if (!currentCheckoutIdemKey) currentCheckoutIdemKey = generateIdempotencyKey();
+
     const submitBtn = document.getElementById("checkoutSubmitBtn");
-    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Preparing checkout..."; }
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Processing order..."; }
     isSubmittingOrder = true;
     const user = Auth.getUser();
 
@@ -514,13 +763,19 @@ async function submitOrderFromCart() {
                 quantity: item.quantity
             })),
             delivery_address: address,
+            landmark,
+            area,
+            city,
+            state,
+            pincode,
             customer_phone: phone || (user ? user.phone || "" : ""),
             customer_note: customerNote,
-            payment_method: paymentMethod
+            payment_method: paymentMethod,
+            idempotency_key: currentCheckoutIdemKey
         });
 
         if (res.checkout_mode === "cod") {
-            await finalizeCheckoutSuccess(res.orders, "Cash on Delivery");
+            await finalizeCheckoutSuccess(res.orders, "Cash on Delivery (Pending)", res.payment);
             return;
         }
         if (res.checkout_mode === "sandbox") {
@@ -534,6 +789,7 @@ async function submitOrderFromCart() {
         if (res.checkout_mode === "razorpay") {
             if (typeof Razorpay === "undefined") {
                 await API.cancelPayment(res.payment.checkout_ref, "Razorpay SDK failed to load").catch(() => {});
+                currentCheckoutIdemKey = null;
                 throw new Error("Payment window could not load. Please disable ad-blockers or select Cash on Delivery.");
             }
             closeCartModal();
@@ -545,7 +801,7 @@ async function submitOrderFromCart() {
                 description: `Orders: ${res.orders.map(o => "#" + o.order_number).join(", ")}`,
                 order_id: res.razorpay_order_id,
                 prefill: { name: res.customer.name, email: res.customer.email, contact: res.customer.contact },
-                theme: { color: "#E25B25" },
+                theme: { color: "#30231D" },
                 handler: async (response) => {
                     try {
                         const v = await API.verifyPayment({
@@ -554,7 +810,7 @@ async function submitOrderFromCart() {
                             razorpay_payment_id: response.razorpay_payment_id,
                             razorpay_signature: response.razorpay_signature
                         });
-                        await finalizeCheckoutSuccess(v.orders, "Paid Online");
+                        await finalizeCheckoutSuccess(v.orders, "Paid Online", v.payment);
                     } catch (err) {
                         showCustomerAlert(`Payment verification failed: ${err.message}. Ref: ${res.payment.checkout_ref}.`, "error");
                     }
@@ -562,23 +818,26 @@ async function submitOrderFromCart() {
                 modal: {
                     ondismiss: async () => {
                         await API.cancelPayment(res.payment.checkout_ref, "Payment window closed by customer").catch(() => {});
-                        showCustomerAlert("Payment cancelled. Cart preserved and stock restored.", "info");
+                        currentCheckoutIdemKey = null;
+                        showCustomerAlert("Payment cancelled. Your cart and checkout details are preserved, and stock has been restored.", "info");
                         await Promise.all([loadCustomerProducts(), loadCustomerPayments()]);
                     }
                 }
             });
             rzp.on("payment.failed", async () => {
                 await API.cancelPayment(res.payment.checkout_ref, "Online payment failed").catch(() => {});
-                showCustomerAlert("Payment failed. Stock restored.", "error");
+                currentCheckoutIdemKey = null;
+                showCustomerAlert("Payment failed. Your cart and checkout details are preserved, and stock has been restored.", "error");
                 await Promise.all([loadCustomerProducts(), loadCustomerPayments()]);
             });
             rzp.open();
         }
     } catch (err) {
-        showCustomerAlert(`Checkout failed: ${err.message}. Your cart has been preserved.`, "error");
+        // Keep cart, address fields & idempotency key intact on temporary failure
+        showCheckoutModalAlert(`Checkout failed: ${err.message}. Your cart and details are preserved.`, "error");
     } finally {
         isSubmittingOrder = false;
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Proceed to Pay & Place Order"; }
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Place Order"; }
     }
 }
 
@@ -594,7 +853,7 @@ async function confirmSandboxPayment() {
         });
         document.getElementById("sandboxPaymentModal").style.display = "none";
         pendingSandboxCheckout = null;
-        await finalizeCheckoutSuccess(verifyRes.orders, "Paid — Sandbox Test");
+        await finalizeCheckoutSuccess(verifyRes.orders, "Paid — Sandbox Test", verifyRes.payment);
     } catch (err) {
         showCustomerAlert(err.message || "Sandbox payment failed.", "error");
     } finally {
@@ -606,6 +865,7 @@ async function cancelSandboxPayment() {
     const checkout = pendingSandboxCheckout;
     document.getElementById("sandboxPaymentModal").style.display = "none";
     pendingSandboxCheckout = null;
+    currentCheckoutIdemKey = null;
     if (checkout) {
         await API.cancelPayment(checkout.payment.checkout_ref, "Sandbox payment cancelled").catch(() => {});
         await Promise.all([loadCustomerProducts(), loadCustomerPayments()]);
@@ -614,15 +874,21 @@ async function cancelSandboxPayment() {
 }
 
 // --- Orders, Notifications, Cancel, Receipt, Review ---
-function getPaymentBadge(paymentStatus) {
+function getPaymentBadge(paymentStatus, refundStatus = "None") {
+    let base = `<span class="badge badge-pending">${escapeHtml(paymentStatus || "Pending")}</span>`;
     switch (paymentStatus) {
-        case "Paid": return `<span class="badge badge-completed">Paid</span>`;
-        case "COD": return `<span class="badge badge-pending">COD</span>`;
-        case "Refund_Pending": return `<span class="badge badge-pending">Refund Pending</span>`;
-        case "Pending": return `<span class="badge badge-pending">Pending</span>`;
-        case "Failed": return `<span class="badge badge-cancelled">Failed</span>`;
-        default: return `<span class="badge badge-pending">${escapeHtml(paymentStatus || "Pending")}</span>`;
+        case "Paid": base = `<span class="badge badge-completed">Paid</span>`; break;
+        case "COD": base = `<span class="badge badge-pending">COD</span>`; break;
+        case "Refund_Pending": base = `<span class="badge badge-pending">Refund Pending</span>`; break;
+        case "Pending": base = `<span class="badge badge-pending">Pending</span>`; break;
+        case "Failed": base = `<span class="badge badge-cancelled">Failed</span>`; break;
     }
+    if (refundStatus === "Refund_Pending") {
+        base += ` <span class="badge badge-pending" style="margin-top:3px;">Refund Pending</span>`;
+    } else if (refundStatus === "Refunded") {
+        base += ` <span class="badge badge-completed" style="margin-top:3px;">Refunded</span>`;
+    }
+    return base;
 }
 
 function checkOrderStatusNotifications(orders) {
@@ -697,18 +963,19 @@ function renderOrdersTable() {
             <td>${escapeHtml(order.product_name)}${noteHtml}</td>
             <td>Size ${escapeHtml(String(order.size))} &middot; ${order.quantity} pr</td>
             <td><strong>₹${Number(order.total_amount).toLocaleString("en-IN")}</strong></td>
-            <td>${getPaymentBadge(order.payment_status)}</td>
+            <td>${getPaymentBadge(order.payment_status, order.refund_status)}</td>
             <td>
                 <span class="badge ${getBadgeClass(order.status)}">${escapeHtml(order.status)}</span>
                 <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">${escapeHtml(order.delivery_status || "")}</div>
             </td>
             <td>
                 <div class="order-actions-group">
+                    <button type="button" class="btn btn-secondary btn-xs" onclick="openOrderDetailModal(${Number(order.id)})">Details</button>
                     <button type="button" class="btn btn-secondary btn-xs" onclick="trackCustomerOrder('${escapeHtml(order.order_number)}')">Track</button>
-                    <button type="button" class="btn btn-secondary btn-xs" onclick="openReceiptModal(${order.id})">Receipt</button>
-                    <button type="button" class="btn btn-secondary btn-xs" onclick="reorderItem(${order.id})">Reorder</button>
+                    <button type="button" class="btn btn-secondary btn-xs" onclick="openReceiptModal(${Number(order.id)})">Receipt</button>
+                    <button type="button" class="btn btn-secondary btn-xs" onclick="reorderItem(${Number(order.id)})">Reorder</button>
                     ${order.status === "Pending" ? `<button type="button" class="btn-reject-order btn-xs" onclick="cancelPendingOrder(${order.id}, '${escapeHtml(order.order_number)}')">Cancel</button>` : ""}
-                    ${order.status === "Delivered" && prodIdForReview ? `<button type="button" class="btn btn-primary btn-xs" onclick="openReviewModal(${prodIdForReview}, '${escapeHtml(order.product_name)}')">Review</button>` : ""}
+                    ${order.status === "Delivered" && prodIdForReview ? `<button type="button" class="btn btn-primary btn-xs" onclick="openReviewModal(${prodIdForReview}, '${escapeHtml(String(order.product_name || "").replace(/'/g, "\\'"))}')">Review</button>` : ""}
                 </div>
             </td>
         `;
@@ -890,9 +1157,11 @@ async function trackCustomerOrder(orderNumber) {
             notesBox.style.background = "var(--status-pending-bg)";
             notesBox.style.borderLeftColor = "var(--accent-gold)";
         } else if (trackData.delivery && trackData.delivery.status !== "Rejected") {
-            notesBox.innerHTML = `<strong>Delivery Update:</strong> ${escapeHtml(trackData.delivery.status)} by <strong>${escapeHtml(trackData.delivery.delivery_partner)}</strong> (Code: #${escapeHtml(trackData.delivery.delivery_code)}).`;
-            notesBox.style.background = "var(--bg-page)";
-            notesBox.style.borderLeftColor = "var(--accent-gold)";
+            const partnerName = trackData.delivery.delivery_partner ? escapeHtml(trackData.delivery.delivery_partner) : "Assigned partner";
+            const delivCode = trackData.delivery.delivery_code ? ` (Code: #${escapeHtml(trackData.delivery.delivery_code)})` : "";
+            notesBox.innerHTML = `<strong>Delivery Partner Update:</strong> ${escapeHtml(trackData.delivery.status)} &middot; Partner: <strong>${partnerName}</strong>${delivCode}.`;
+            notesBox.style.background = "var(--linen-soft)";
+            notesBox.style.borderLeftColor = "var(--brass)";
         } else if (trackData.current_status === "Ready for Dispatch") {
             notesBox.innerHTML = `<strong>Ready for Dispatch:</strong> Your handcrafted pair is packed and awaiting rider assignment.`;
             notesBox.style.background = "var(--status-comp-bg)";
@@ -920,8 +1189,14 @@ async function loadCustomerProfileData() {
         if (el("profPhone")) el("profPhone").value = data.phone || "";
         if (el("profAddress")) el("profAddress").value = data.address || "";
         if (el("profCity")) el("profCity").value = data.city || "Kolhapur";
+        if (el("profState")) el("profState").value = data.state || "Maharashtra";
         if (el("profPincode")) el("profPincode").value = data.pincode || "";
-        if (el("checkoutAddress") && data.address) el("checkoutAddress").value = `${data.address}, ${data.city} - ${data.pincode}`;
+        if (el("checkoutName")) el("checkoutName").value = data.name || "";
+        if (el("checkoutEmail")) el("checkoutEmail").value = data.email || "";
+        if (el("checkoutAddress") && data.address) el("checkoutAddress").value = data.address;
+        if (el("checkoutCity")) el("checkoutCity").value = data.city || "Kolhapur";
+        if (el("checkoutState")) el("checkoutState").value = data.state || "Maharashtra";
+        if (el("checkoutPincode") && data.pincode) el("checkoutPincode").value = data.pincode;
         if (el("checkoutPhone") && data.phone) el("checkoutPhone").value = data.phone;
     } catch (err) {
         console.warn("Profile fetch error:", err);
@@ -929,14 +1204,21 @@ async function loadCustomerProfileData() {
 }
 
 async function handleProfileSubmit() {
+    const pincode = (document.getElementById("profPincode")?.value || "").trim();
+    if (pincode && !/^[1-9]\d{5}$/.test(pincode)) {
+        showCustomerAlert("Please enter a valid 6-digit Indian PIN code.", "error");
+        return;
+    }
     try {
         await API.updateCustomerProfile({
             name: document.getElementById("profName").value.trim(),
             phone: document.getElementById("profPhone").value.trim(),
             address: document.getElementById("profAddress").value.trim(),
             city: document.getElementById("profCity").value.trim(),
-            pincode: document.getElementById("profPincode").value.trim()
+            state: (document.getElementById("profState")?.value || "Maharashtra").trim(),
+            pincode
         });
+        await loadCustomerProfileData();
         showCustomerAlert("Profile updated successfully.", "success");
     } catch (err) {
         showCustomerAlert(err.message || "Failed to update profile.", "error");
@@ -995,8 +1277,8 @@ function getBadgeClass(status) {
 }
 
 function escapeHtml(text) {
-    if (typeof text !== "string") return text;
-    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    if (typeof text !== "string") return String(text ?? "");
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 function openCustSizeChart() { const m = document.getElementById("custSizeChartModal"); if (m) m.style.display = "flex"; }

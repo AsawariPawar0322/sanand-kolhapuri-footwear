@@ -26,35 +26,35 @@ async function loadOwnerDashboard() {
             if (pendingOrders.length === 0) {
                 incomingContainer.innerHTML = `
                     <div style="text-align: center; padding: 20px; color: var(--text-muted);">
-                        <strong style="color: #237804;">✅ All Caught Up!</strong> No customer orders currently awaiting review.
+                        <strong style="color: var(--status-comp-text);">All Caught Up.</strong> No customer orders currently awaiting review.
                     </div>
                 `;
             } else {
                 incomingContainer.innerHTML = pendingOrders.map(order => `
                     <div class="incoming-order-card">
                         <div>
-                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                                <strong style="color: var(--leather-dark); font-size: 15px;">#${order.order_number}</strong>
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                                <strong style="color: var(--espresso); font-size: 15px;">#${order.order_number}</strong>
                                 <span class="badge badge-pending">New Order</span>
-                                <span class="badge ${order.payment_status === 'Paid' ? 'badge-completed' : order.payment_status === 'COD' ? 'badge-pending' : 'badge-cancelled'}">${order.payment_status === 'Paid' ? '✅ Paid' : order.payment_status === 'COD' ? '💵 COD' : escapeHtml(order.payment_status || 'Pending')}</span>
+                                <span class="badge ${order.payment_status === 'Paid' ? 'badge-completed' : order.payment_status === 'COD' ? 'badge-pending' : 'badge-cancelled'}">${order.payment_status === 'Paid' ? 'Paid' : order.payment_status === 'COD' ? 'COD' : escapeHtml(order.payment_status || 'Pending')}</span>
                             </div>
-                            <div style="font-size: 15px; font-weight: 700; color: var(--leather-dark);">
+                            <div style="font-size: 15px; font-weight: 600; color: var(--espresso);">
                                 ${escapeHtml(order.product_name)} (Size ${order.size}, ${order.quantity} pr)
                             </div>
                             <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
-                                👤 Customer: <strong>${escapeHtml(order.customer_name)}</strong> &bull; Total: <strong>₹${order.total_amount}</strong>
+                                Customer: <strong>${escapeHtml(order.customer_name)}</strong> &bull; Total: <strong>₹${order.total_amount}</strong>
                             </div>
                             <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
                                 Address: ${escapeHtml(order.delivery_address || 'Workshop Pickup')}
                             </div>
-                            ${order.customer_note ? `<div style="font-size: 12px; color: var(--leather-dark); margin-top: 4px; background: var(--bg-subtle); padding: 4px 8px; border-radius: 4px;"><strong>Fit / Gift Note:</strong> ${escapeHtml(order.customer_note)}</div>` : ''}
+                            ${order.customer_note ? `<div style="font-size: 12px; color: var(--espresso); margin-top: 4px; background: var(--bg-subtle); padding: 4px 8px; border-radius: 4px;"><strong>Fit / Gift Note:</strong> ${escapeHtml(order.customer_note)}</div>` : ''}
                         </div>
                         <div style="display: flex; gap: 8px;">
-                            <button type="button" class="btn-accept-order" onclick="acceptCustomerOrder(${order.id}, '${order.order_number}')">
-                                ✓ Accept & Craft
+                            <button type="button" class="btn-accept-order" onclick="acceptCustomerOrder(${order.id}, '${escapeHtml(order.order_number)}')">
+                                Accept &amp; Craft
                             </button>
-                            <button type="button" class="btn-reject-order" onclick="rejectCustomerOrder(${order.id}, '${order.order_number}')">
-                                ✗ Reject
+                            <button type="button" class="btn-reject-order" onclick="rejectCustomerOrder(${order.id}, '${escapeHtml(order.order_number)}')">
+                                Reject
                             </button>
                         </div>
                     </div>
@@ -84,25 +84,24 @@ async function loadOwnerDashboard() {
                     <td>Size ${order.size} (${order.quantity} pr)</td>
                     <td>
                         <strong>₹${order.total_amount}</strong><br>
-                        <small style="font-weight: 600; color: ${order.payment_status === 'Paid' ? '#237804' : order.payment_status === 'COD' ? '#d46b08' : '#cf1322'};">
+                        <small style="font-weight: 600; color: ${order.payment_status === 'Paid' ? 'var(--status-comp-text)' : order.payment_status === 'COD' ? 'var(--status-pending-text)' : 'var(--status-canc-text)'};">
                             ${order.payment_status === 'Paid' ? 'Paid' : order.payment_status === 'COD' ? 'COD' : escapeHtml(order.payment_status || 'Pending')}
                         </small>
+                        ${order.refund_status === 'Refund_Pending' ? `<br><span class="badge badge-pending" style="font-size:10px; padding:2px 6px; margin-top:2px;">Refund Pending</span>` : order.refund_status === 'Refunded' ? `<br><span class="badge badge-completed" style="font-size:10px; padding:2px 6px; margin-top:2px;">Refunded</span>` : ''}
                     </td>
                     <td>
-                        <span class="badge ${getBadgeClass(order.status)}">
-                            ${getStatusIcon(order.status)} ${order.status}
-                        </span>
+                        <span class="badge ${getBadgeClass(order.status)}">${escapeHtml(order.status)}</span>
                     </td>
                     <td>
                         ${order.status === 'Pending' ? `
                             <div style="display: flex; gap: 6px;">
-                                <button type="button" class="btn btn-primary" style="font-size: 11px; padding: 4px 8px;"
-                                    onclick="acceptCustomerOrder(${order.id}, '${order.order_number}')">
-                                    ✓ Accept
+                                <button type="button" class="btn btn-primary" style="font-size: 11px; padding: 5px 10px;"
+                                    onclick="acceptCustomerOrder(${order.id}, '${escapeHtml(order.order_number)}')">
+                                    Accept
                                 </button>
-                                <button type="button" class="btn-reject-order" style="font-size: 11px; padding: 4px 8px;"
-                                    onclick="rejectCustomerOrder(${order.id}, '${order.order_number}')">
-                                    ✗ Reject
+                                <button type="button" class="btn-reject-order" style="font-size: 11px; padding: 5px 10px;"
+                                    onclick="rejectCustomerOrder(${order.id}, '${escapeHtml(order.order_number)}')">
+                                    Reject
                                 </button>
                             </div>
                         ` : `
@@ -178,12 +177,12 @@ async function loadAIInsights() {
             if (inv.critical_count > 0) {
                 const crit = inv.risks.filter(r => r.is_critical);
                 invEl.innerHTML = `
-                    <span style="color: #cf1322; font-weight: 700;">⚠️ ${inv.critical_count} item(s) require attention:</span>
+                    <span style="color: var(--status-canc-text); font-weight: 700;">${inv.critical_count} item(s) require attention:</span>
                     ${crit.map(c => `${c.material_name} (${c.current_stock} ${c.unit})`).join(", ")}.
                     <div style="margin-top: 4px; font-size: 12px; color: var(--text-muted);">${crit[0].action_recommendation}</div>
                 `;
             } else {
-                invEl.innerHTML = `<span style="color: #237804; font-weight: 600;">✅ All materials healthy.</span> Buff leather and soles are sufficient for all pending pairs.`;
+                invEl.innerHTML = `<span style="color: var(--status-comp-text); font-weight: 600;">All materials healthy.</span> Buff leather and soles are sufficient for all pending pairs.`;
             }
         }
 
@@ -229,7 +228,7 @@ function showOwnerAlert(message, type = "success") {
     const box = document.getElementById("ownerAlert");
     if (!box) return;
     box.className = `alert-box alert-${type}`;
-    box.innerHTML = `<span>${message}</span>`;
+    box.textContent = String(message || "");
     box.style.display = "flex";
     setTimeout(() => { box.style.display = "none"; }, 4000);
 }
@@ -259,6 +258,6 @@ function getStatusIcon(status) {
 }
 
 function escapeHtml(text) {
-    if (typeof text !== "string") return text;
-    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    if (typeof text !== "string") return String(text ?? "");
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }

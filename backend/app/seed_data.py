@@ -1,8 +1,19 @@
 import datetime
+import os
 from sqlalchemy.orm import Session
-from .database import engine, Base, SessionLocal
+from .config import settings
+from .database import engine, Base, SessionLocal, utcnow_naive
 from .models import User, CustomerProfile, Product, InventoryItem, Order, ProductionItem, DeliveryItem, DeliveryPartnerProfile
 from .auth import get_password_hash
+
+
+def _seed_password(env_name: str, dev_default: str) -> str:
+    val = os.getenv(env_name, "").strip()
+    if val:
+        return val
+    if settings.is_production:
+        raise RuntimeError(f"Refusing to seed default password in production without {env_name} env var.")
+    return dev_default
 
 def ensure_delivery_partners(db: Session):
     """Ensures delivery partners and their availability profiles exist in the database."""
@@ -66,7 +77,7 @@ def ensure_delivery_partners(db: Session):
                 name=p["name"],
                 email=p["email"],
                 phone=p["phone"],
-                hashed_password=get_password_hash("delivery123"),
+                hashed_password=get_password_hash(_seed_password("SEED_DELIVERY_PASSWORD", "delivery123")),
                 role="DELIVERY_MAN"
             )
             db.add(user)
@@ -83,7 +94,7 @@ def ensure_delivery_partners(db: Session):
                 max_active_deliveries=p["max_active_deliveries"],
                 vehicle_type=p["vehicle_type"],
                 current_location=p["current_location"],
-                last_active_at=datetime.datetime.utcnow()
+                last_active_at=utcnow_naive()
             )
             db.add(profile)
             db.commit()
@@ -102,39 +113,43 @@ def seed_database():
         print("Seeding ArtisanOS database...")
 
         # 1. Create Users
+        owner_pwd = _seed_password("SEED_OWNER_PASSWORD", "bhanudas123")
+        cust_pwd = _seed_password("SEED_CUSTOMER_PASSWORD", "customer123")
+        deliv_pwd = _seed_password("SEED_DELIVERY_PASSWORD", "delivery123")
+
         bhanudas = User(
             name="Bhanudas",
             email="bhanudas@artisanos.com",
             phone="+91 98220 11223",
-            hashed_password=get_password_hash("bhanudas123"),
+            hashed_password=get_password_hash(owner_pwd),
             role="OWNER"
         )
         asawari = User(
             name="Asawari",
             email="asawari@gmail.com",
             phone="+91 98765 43210",
-            hashed_password=get_password_hash("customer123"),
+            hashed_password=get_password_hash(cust_pwd),
             role="CUSTOMER"
         )
         arya = User(
             name="Arya",
             email="arya@gmail.com",
             phone="+91 98234 56710",
-            hashed_password=get_password_hash("customer123"),
+            hashed_password=get_password_hash(cust_pwd),
             role="CUSTOMER"
         )
         sanand = User(
             name="Sanand",
             email="sanand@gmail.com",
             phone="+91 97654 32108",
-            hashed_password=get_password_hash("customer123"),
+            hashed_password=get_password_hash(cust_pwd),
             role="CUSTOMER"
         )
         ravi = User(
             name="Ravi Shinde",
             email="ravi.delivery@artisanos.com",
             phone="+91 98901 23456",
-            hashed_password=get_password_hash("delivery123"),
+            hashed_password=get_password_hash(deliv_pwd),
             role="DELIVERY_MAN"
         )
 
@@ -238,7 +253,7 @@ def seed_database():
         db.commit()
 
         # 5. Orders Flow
-        now = datetime.datetime.utcnow()
+        now = utcnow_naive()
         o1 = Order(
             order_number="ORD-101",
             customer_id=asawari.id,

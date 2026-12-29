@@ -3,6 +3,7 @@ from typing import List, Optional, Dict, Any
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
+from .database import utcnow_naive
 from .models import User, Order, DeliveryItem, DeliveryPartnerProfile
 from .schemas import DeliveryPartnerOut, AvailablePartnersResponse
 
@@ -24,7 +25,7 @@ def ensure_partner_profile(db: Session, user: User) -> DeliveryPartnerProfile:
             max_active_deliveries=5,
             vehicle_type="Motorcycle",
             current_location="Kolhapur Central Workshop",
-            last_active_at=datetime.datetime.utcnow()
+            last_active_at=utcnow_naive()
         )
         db.add(profile)
         db.commit()
@@ -115,7 +116,7 @@ def calculate_partner_availability(
     # Calculate human-readable last active
     last_active_str = "Recently active"
     if profile.last_active_at:
-        diff = datetime.datetime.utcnow() - profile.last_active_at
+        diff = utcnow_naive() - profile.last_active_at
         if diff.total_seconds() < 300:
             last_active_str = "Active now"
         elif diff.total_seconds() < 3600:
@@ -234,7 +235,7 @@ def assign_order_delivery_service(
     if existing_deliv:
         existing_deliv.delivery_man_id = partner.id
         existing_deliv.status = "Assigned"
-        existing_deliv.assigned_at = datetime.datetime.utcnow()
+        existing_deliv.assigned_at = utcnow_naive()
         existing_deliv.notes = notes or existing_deliv.notes or "Handcrafted Kolhapuri Packaging"
         existing_deliv.rejection_reason = None
         d_code = existing_deliv.delivery_code
@@ -260,18 +261,18 @@ def assign_order_delivery_service(
             delivery_address=order.delivery_address,
             status="Assigned",
             notes=notes or "Standard Handcrafted Packaging",
-            assigned_at=datetime.datetime.utcnow()
+            assigned_at=utcnow_naive()
         )
         db.add(new_deliv)
 
     # Synchronize order statuses
     order.status = "Assigned to Delivery"
     order.delivery_status = f"Assigned to {partner.name}"
-    order.updated_at = datetime.datetime.utcnow()
+    order.updated_at = utcnow_naive()
 
     # Update partner profile timestamp
     if partner.delivery_profile:
-        partner.delivery_profile.last_active_at = datetime.datetime.utcnow()
+        partner.delivery_profile.last_active_at = utcnow_naive()
 
     db.commit()
     db.refresh(order)
@@ -296,19 +297,23 @@ def reject_delivery_service(
     db: Session,
     order_id_or_deliv_id: int,
     partner_user: User,
-    reason: str = "Partner unable to accept"
+    reason: str = "Partner unable to accept",
+    by_order_id: bool = False,
 ) -> Dict[str, Any]:
     """
     Handles delivery partner rejection with clean reassignment workflow.
     Reverts order to 'Ready for Dispatch' without modifying or duplicating the customer order.
     """
-    delivery = db.query(DeliveryItem).filter(
-        (DeliveryItem.id == order_id_or_deliv_id) | (DeliveryItem.order_id == order_id_or_deliv_id),
-        DeliveryItem.delivery_man_id == partner_user.id
-    ).first()
+    if by_order_id:
+        delivery = db.query(DeliveryItem).filter(DeliveryItem.order_id == order_id_or_deliv_id).first()
+    else:
+        delivery = db.query(DeliveryItem).filter(DeliveryItem.id == order_id_or_deliv_id).first()
 
     if not delivery:
-        raise HTTPException(status_code=404, detail="Assigned delivery record not found for this partner")
+        raise HTTPException(status_code=404, detail="Delivery record not found")
+
+    if delivery.delivery_man_id != partner_user.id:
+        raise HTTPException(status_code=403, detail="Access forbidden: This delivery is not assigned to you")
 
     delivery.status = "Rejected"
     delivery.rejection_reason = reason or "Partner unable to fulfill at this time"
@@ -317,7 +322,7 @@ def reject_delivery_service(
     if delivery.order:
         delivery.order.status = "Ready for Dispatch"
         delivery.order.delivery_status = f"Reassignment Needed (Declined by {partner_user.name})"
-        delivery.order.updated_at = datetime.datetime.utcnow()
+        delivery.order.updated_at = utcnow_naive()
 
     db.commit()
 

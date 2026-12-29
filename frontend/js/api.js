@@ -62,9 +62,11 @@ const API = {
 
             // Handle unauthorized access (expired/invalid token)
             if (response.status === 401) {
-                console.warn("Session expired or unauthorized. Redirecting to login...");
+                console.warn("Session expired or unauthorized.");
                 this.clearSession();
-                if (!window.location.pathname.endsWith("login.html")) {
+                const page = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
+                const isPublicPage = ["", "index.html", "product.html", "policies.html", "login.html", "404.html"].includes(page);
+                if (!isPublicPage) {
                     window.location.href = "login.html?expired=true";
                 }
                 throw new Error("Unauthorized: Please log in again.");
@@ -80,7 +82,18 @@ const API = {
 
             if (!response.ok) {
                 const errData = await response.json().catch(() => ({}));
-                const msg = errData.detail || `Request failed with status ${response.status}`;
+                let msg = `Request failed with status ${response.status}`;
+                if (typeof errData.detail === "string" && errData.detail.trim()) {
+                    msg = errData.detail;
+                } else if (Array.isArray(errData.detail) && errData.detail.length > 0) {
+                    msg = errData.detail
+                        .map(e => {
+                            const field = Array.isArray(e.loc) ? e.loc[e.loc.length - 1] : "";
+                            const text = e.msg || "Invalid value";
+                            return field ? `${field}: ${text}` : text;
+                        })
+                        .join(" · ");
+                }
                 throw new Error(msg);
             }
 
@@ -119,6 +132,10 @@ const API = {
 
     getPublicConfig() {
         return this.request("/config/public");
+    },
+
+    getDemoAccounts() {
+        return this.request("/auth/demo-accounts");
     },
 
     // --- Owner APIs ---
@@ -368,6 +385,13 @@ const API = {
         });
     },
 
+    rejectDelivery(deliveryId, reason = "Unable to accept assignment at this time") {
+        return this.request(`/delivery/${deliveryId}/reject`, {
+            method: "POST",
+            body: JSON.stringify({ reason })
+        });
+    },
+
     getDeliveryHistory() {
         return this.request("/delivery/history");
     },
@@ -394,3 +418,151 @@ const API = {
 };
 
 window.API = API;
+
+/**
+ * Shared Persistent Cart Store (Guest + Per-User Keying & Safe Merge)
+ * Never stores prices as authoritative — checkout always revalidates against backend DB.
+ */
+const CartStore = {
+    GUEST_KEY: "sanand_cart_guest",
+    LEGACY_KEY: "sanand_cart_v1",
+
+    userKey(userId) {
+        return `sanand_cart_user_${userId}`;
+    },
+
+    _readKey(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            return [];
+        }
+    },
+
+    _writeKey(key, items) {
+        try {
+            const lean = (items || []).map(item => ({
+                productId: Number(item.productId),
+                productName: String(item.productName || ""),
+                size: String(item.size || "").trim(),
+                quantity: Math.max(1, parseInt(item.quantity, 10) || 1),
+                customColors: item.customColors || null,
+                customSpec: String(item.customSpec || "").trim()
+            })).filter(i => i.productId > 0 && i.size);
+            localStorage.setItem(key, JSON.stringify(lean));
+        } catch (_) {}
+    },
+
+    _activeKey() {
+        const user = API.getCurrentUser();
+        const role = localStorage.getItem("artisanos_role");
+        if (API.getToken() && user && user.id && role === "CUSTOMER") {
+            return this.userKey(user.id);
+        }
+        return this.GUEST_KEY;
+    },
+
+    _mergeLists(target, source) {
+        const out = [...(target || [])];
+        (source || []).forEach(item => {
+            if (!item || !item.productId || !item.size) return;
+            const pid = Number(item.productId);
+            const sz = String(item.size).trim();
+            const spec = String(item.customSpec || "").trim();
+            const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
+            const existing = out.find(
+                x => Number(x.productId) === pid && String(x.size).trim() === sz && String(x.customSpec || "").trim() === spec
+            );
+            if (existing) {
+                existing.quantity = (parseInt(existing.quantity, 10) || 1) + qty;
+            } else {
+                out.push({
+                    productId: pid,
+                    productName: String(item.productName || ""),
+                    size: sz,
+                    quantity: qty,
+                    customColors: item.customColors || null,
+                    customSpec: spec
+                });
+            }
+        });
+        return out;
+    },
+
+    read() {
+        const legacy = this._readKey(this.LEGACY_KEY);
+        if (legacy.length > 0) {
+            const guest = this._mergeLists(this._readKey(this.GUEST_KEY), legacy);
+            this._writeKey(this.GUEST_KEY, guest);
+            localStorage.removeItem(this.LEGACY_KEY);
+        }
+        return this._readKey(this._activeKey());
+    },
+
+    write(items) {
+        this._writeKey(this._activeKey(), items);
+    },
+
+    clearActive() {
+        try {
+            localStorage.removeItem(this._activeKey());
+        } catch (_) {}
+    },
+
+    count() {
+        return this.read().reduce((sum, i) => sum + (parseInt(i.quantity, 10) || 1), 0);
+    },
+
+    addItem(item, maxStock = Infinity) {
+        const list = this.read();
+        const pid = Number(item.productId);
+        const sz = String(item.size || "").trim();
+        const spec = String(item.customSpec || "").trim();
+        const addQty = Math.max(1, parseInt(item.quantity, 10) || 1);
+        const idx = list.findIndex(
+            x => Number(x.productId) === pid && String(x.size).trim() === sz && String(x.customSpec || "").trim() === spec
+        );
+        if (idx >= 0) {
+            const nextQty = (parseInt(list[idx].quantity, 10) || 1) + addQty;
+            if (Number.isFinite(maxStock) && nextQty > maxStock) {
+                return { ok: false, reason: `Only ${maxStock} pairs available in stock.` };
+            }
+            list[idx].quantity = nextQty;
+        } else {
+            if (Number.isFinite(maxStock) && addQty > maxStock) {
+                return { ok: false, reason: `Only ${maxStock} pairs available in stock.` };
+            }
+            list.push({
+                productId: pid,
+                productName: String(item.productName || ""),
+                size: sz,
+                quantity: addQty,
+                customColors: item.customColors || null,
+                customSpec: spec
+            });
+        }
+        this.write(list);
+        return { ok: true, items: list };
+    },
+
+    mergeGuestIntoUser(userId) {
+        if (!userId) return [];
+        const legacy = this._readKey(this.LEGACY_KEY);
+        const guest = this._mergeLists(this._readKey(this.GUEST_KEY), legacy);
+        const uKey = this.userKey(userId);
+        const existingUserCart = this._readKey(uKey);
+        const merged = this._mergeLists(existingUserCart, guest);
+        if (merged.length > 0 || guest.length > 0) {
+            this._writeKey(uKey, merged);
+        }
+        try {
+            localStorage.removeItem(this.GUEST_KEY);
+            localStorage.removeItem(this.LEGACY_KEY);
+        } catch (_) {}
+        return merged;
+    }
+};
+
+window.CartStore = CartStore;

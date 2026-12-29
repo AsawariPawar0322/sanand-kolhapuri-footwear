@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Sign in or create your Sanand Kolhapuri Footwear customer account to order handcrafted Kolhapuri chappals and track deliveries live.">
-    <meta name="theme-color" content="#0B0B0D">
+    <meta name="theme-color" content="#30231D">
     <title>Sanand Kolhapuri Footwear — Sign In</title>
     <link rel="icon" type="image/svg+xml" href="assets/logo-sanand-icon.svg">
     <link rel="stylesheet" href="style.css">
@@ -32,10 +32,10 @@
 
         .auth-visual {
             position: relative;
-            background: linear-gradient(180deg, rgba(22, 14, 9, 0.35) 0%, rgba(22, 14, 9, 0.88) 100%),
+            background: linear-gradient(180deg, rgba(48, 35, 29, 0.32) 0%, rgba(34, 24, 20, 0.9) 100%),
                 url('assets/hero-kolhapuri.jpg') center/cover no-repeat;
-            color: #FAF6F0;
-            padding: 36px 32px;
+            color: var(--ivory);
+            padding: 40px 34px;
             display: flex;
             flex-direction: column;
             justify-content: flex-end;
@@ -43,27 +43,28 @@
         }
 
         .auth-visual .kicker {
-            font-size: 10.5px;
-            font-weight: 700;
-            letter-spacing: 0.16em;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.18em;
             text-transform: uppercase;
-            color: #E3C285;
+            color: var(--brass-light);
             margin-bottom: 10px;
         }
 
         .auth-visual h1 {
             font-family: var(--font-display);
             font-size: 36px;
-            color: #FAF6F0;
+            font-weight: 500;
+            color: var(--ivory);
             margin: 0 0 10px 0;
-            line-height: 1.08;
+            line-height: 1.1;
         }
 
         .auth-visual p {
             font-size: 13.5px;
-            color: #E2D5C4;
+            color: var(--linen);
             margin: 0;
-            line-height: 1.6;
+            line-height: 1.65;
         }
 
         .auth-panel {
@@ -114,11 +115,11 @@
         }
 
         .btn-quick-fill {
-            background: var(--leather-dark);
-            color: #FAF6F0;
+            background: var(--espresso);
+            color: var(--ivory);
             border: none;
-            padding: 4px 8px;
-            border-radius: 4px;
+            padding: 5px 8px;
+            border-radius: 3px;
             font-family: var(--font-sans);
             font-size: 10.5px;
             font-weight: 600;
@@ -260,8 +261,9 @@
                         <input type="tel" id="regPhone" placeholder="+91 98220 00000">
                     </div>
                     <div class="form-group" style="margin-bottom:14px;">
-                        <label for="regPassword">Password (min 6 characters) <span class="required">*</span></label>
-                        <input type="password" id="regPassword" minlength="6" placeholder="Choose a secure password" required>
+                        <label for="regPassword">Password (minimum 8 characters) <span class="required">*</span></label>
+                        <input type="password" id="regPassword" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Create a password (at least 8 characters)" aria-describedby="regPwdHint" required>
+                        <small id="regPwdHint" style="font-size:11.5px; color:var(--text-muted);">Use at least 8 characters for account security.</small>
                     </div>
                     <button type="submit" id="regSubmitBtn" class="btn btn-dark btn-auth-submit">Create Customer Account</button>
                 </form>
@@ -272,17 +274,14 @@
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
     <script>
-        const DEMO_ACCOUNTS = {
-            "OWNER": { email: "bhanudas@artisanos.com", pass: "bhanudas123", label: "Role: OWNER" },
-            "CUSTOMER": { email: "asawari@gmail.com", pass: "customer123", label: "Role: CUSTOMER" },
-            "DELIVERY_MAN": { email: "ravi.delivery@artisanos.com", pass: "delivery123", label: "Role: DELIVERY" }
-        };
+        let DEMO_ACCOUNTS = {};
 
         function selectRole(role) {
             document.querySelectorAll(".role-quick-card").forEach(c => c.classList.remove("active"));
             const targetCard = Array.from(document.querySelectorAll(".role-quick-card")).find(c => c.getAttribute("onclick").includes(role));
             if (targetCard) targetCard.classList.add("active");
             const account = DEMO_ACCOUNTS[role];
+            if (!account) return;
             document.getElementById("loginEmail").value = account.email;
             document.getElementById("loginPassword").value = account.pass;
             document.getElementById("selectedRoleIndicator").textContent = account.label;
@@ -346,6 +345,14 @@
             const email = document.getElementById("regEmail").value.trim();
             const phone = document.getElementById("regPhone").value.trim();
             const password = document.getElementById("regPassword").value;
+            if (name.length < 2) {
+                showAuthAlert("Please enter your full name (at least 2 characters).", "error");
+                return;
+            }
+            if (password.length < 8) {
+                showAuthAlert("Password must be at least 8 characters long.", "error");
+                return;
+            }
             const submitBtn = document.getElementById("regSubmitBtn");
             submitBtn.disabled = true;
             submitBtn.textContent = "Creating account...";
@@ -372,16 +379,24 @@
             try {
                 const cfg = await API.getPublicConfig();
                 if (cfg.demo_mode) {
-                    const banner = document.getElementById("demoBanner");
-                    const grid = document.getElementById("demoRoleGrid");
-                    const indicator = document.getElementById("selectedRoleIndicator");
-                    if (banner) banner.style.display = "block";
-                    if (grid) grid.style.display = "grid";
-                    if (indicator) indicator.style.display = "inline-block";
-                    if (DEMO_ACCOUNTS[requestedRole]) {
-                        selectRole(requestedRole);
-                    } else if (urlParams.get("tab") !== "register") {
-                        selectRole("OWNER");
+                    try {
+                        const demoRes = await API.getDemoAccounts();
+                        DEMO_ACCOUNTS = (demoRes && demoRes.accounts) || {};
+                    } catch (_) {
+                        DEMO_ACCOUNTS = {};
+                    }
+                    if (Object.keys(DEMO_ACCOUNTS).length > 0) {
+                        const banner = document.getElementById("demoBanner");
+                        const grid = document.getElementById("demoRoleGrid");
+                        const indicator = document.getElementById("selectedRoleIndicator");
+                        if (banner) banner.style.display = "block";
+                        if (grid) grid.style.display = "grid";
+                        if (indicator) indicator.style.display = "inline-block";
+                        if (DEMO_ACCOUNTS[requestedRole]) {
+                            selectRole(requestedRole);
+                        } else if (urlParams.get("tab") !== "register") {
+                            selectRole("OWNER");
+                        }
                     }
                 } else if (requestedRole === "OWNER" || requestedRole === "DELIVERY_MAN") {
                     const indicator = document.getElementById("selectedRoleIndicator");

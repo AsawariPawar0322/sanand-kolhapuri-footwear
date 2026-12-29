@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
     DEMO_MODE: bool = os.getenv(
         "DEMO_MODE",
-        "false" if os.getenv("ENVIRONMENT", "development").lower() == "production" else "true",
+        "false" if os.getenv("ENVIRONMENT", "development").lower() in ("production", "staging") else "true",
     ).lower() in ("1", "true", "yes")
     ALLOW_SEED_IN_PRODUCTION: bool = os.getenv("ALLOW_SEED_IN_PRODUCTION", "false").lower() in ("1", "true", "yes")
 
@@ -43,10 +43,21 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_SECRET: str = os.getenv("RAZORPAY_KEY_SECRET", "")
     RAZORPAY_WEBHOOK_SECRET: str = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
     COD_ENABLED: bool = os.getenv("COD_ENABLED", "true").lower() in ("1", "true", "yes")
+    # Shipping fee settings (INR) — defaults to 0.0 matching free local workshop delivery
+    STANDARD_SHIPPING_FEE: float = float(os.getenv("STANDARD_SHIPPING_FEE", "0") or 0)
+    FREE_SHIPPING_THRESHOLD: float = float(os.getenv("FREE_SHIPPING_THRESHOLD", "0") or 0)
 
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT.lower() == "production"
+
+    @property
+    def is_staging(self) -> bool:
+        return self.ENVIRONMENT.lower() == "staging"
+
+    @property
+    def is_local_dev(self) -> bool:
+        return self.ENVIRONMENT.lower() in ("development", "dev", "local", "test")
 
     @property
     def uses_default_secret(self) -> bool:
@@ -56,7 +67,7 @@ class Settings(BaseSettings):
     def cors_origins_list(self) -> List[str]:
         if self.CORS_ORIGINS.strip():
             return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
-        if self.is_production:
+        if self.is_production or self.is_staging:
             return []
         return ["*"]
 
@@ -65,10 +76,20 @@ class Settings(BaseSettings):
         return bool(self.RAZORPAY_KEY_ID.strip() and self.RAZORPAY_KEY_SECRET.strip())
 
     @property
+    def razorpay_is_live_key(self) -> bool:
+        return self.RAZORPAY_KEY_ID.strip().startswith("rzp_live_")
+
+    @property
+    def razorpay_is_test_key(self) -> bool:
+        return self.RAZORPAY_KEY_ID.strip().startswith("rzp_test_")
+
+    @property
     def payment_mode(self) -> str:
+        if self.is_staging and self.razorpay_is_live_key:
+            return "disabled"
         if self.razorpay_configured:
             return "razorpay"
-        if self.DEMO_MODE:
+        if self.DEMO_MODE and self.is_local_dev:
             return "sandbox"
         return "disabled"
 

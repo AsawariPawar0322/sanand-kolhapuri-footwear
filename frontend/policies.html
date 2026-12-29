@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Shipping timelines, returns, exchanges, privacy policy, terms, and contact details for Sanand Kolhapuri Footwear.">
-    <meta name="theme-color" content="#0B0B0D">
+    <meta name="theme-color" content="#30231D">
     <title>Sanand Kolhapuri Footwear — Policies &amp; Contact</title>
     <link rel="icon" type="image/svg+xml" href="assets/logo-sanand-icon.svg">
     <link rel="stylesheet" href="style.css">
@@ -87,13 +87,23 @@
             <p>Subtle leather grain and shade variations are natural characteristics of authentic handcrafted Kolhapuri chappals. Prices in INR (₹) are verified server-side at checkout. For Cash on Delivery (COD) orders, please pay the exact total to the assigned delivery partner upon delivery.</p>
         </section>
 
+        <section class="policy-card" id="care">
+            <h2>Footwear Care Instructions</h2>
+            <ul>
+                <li><strong>Break-In Period:</strong> Genuine vegetable-tanned buffalo hide starts structured and gradually softens to conform to your foot within a few regular wears.</li>
+                <li><strong>Water &amp; Monsoon Care:</strong> Avoid soaking Kolhapuri leather in standing rainwater. If damp, blot gently with a dry cotton cloth and air-dry naturally in the shade — never under direct sunlight or heat.</li>
+                <li><strong>Conditioning:</strong> Periodically rub a light coat of natural beeswax polish or almond oil into the braided straps to nourish the leather and enrich its patina.</li>
+                <li><strong>Storage:</strong> Store in a dry, breathable cloth bag rather than sealed plastic pouches.</li>
+            </ul>
+        </section>
+
         <section class="policy-card" id="contact">
             <h2>Contact the Workshop</h2>
             <p style="margin:0;">
                 <strong>Workshop:</strong> <span id="polWorkshopName">Sanand Kolhapuri Footwear</span><br>
                 <strong>Location:</strong> <span id="polAddress">Kolhapur, Maharashtra, India</span><br>
-                <strong>Email:</strong> <span id="polEmail">hello@sanandkolhapuri.in</span><br>
-                <strong>Phone:</strong> <span id="polPhone">+91 98220 11223</span><br>
+                <strong>Email:</strong> <a id="polEmailLink" href="mailto:hello@sanandkolhapuri.in"><span id="polEmail">hello@sanandkolhapuri.in</span></a><br>
+                <strong>Phone:</strong> <a id="polPhoneLink" href="tel:+919822011223"><span id="polPhone">+91 98220 11223</span></a><br>
                 <strong>Hours:</strong> Mon–Sat, 10:00 AM – 7:00 PM IST
             </p>
         </section>
@@ -112,8 +122,14 @@
                 const cfg = await API.getPublicConfig();
                 if (cfg.project_name) document.getElementById("polWorkshopName").textContent = cfg.project_name;
                 if (cfg.workshop_address) document.getElementById("polAddress").textContent = cfg.workshop_address;
-                if (cfg.contact_email) document.getElementById("polEmail").textContent = cfg.contact_email;
-                if (cfg.contact_phone) document.getElementById("polPhone").textContent = cfg.contact_phone;
+                if (cfg.contact_email) {
+                    document.getElementById("polEmail").textContent = cfg.contact_email;
+                    document.getElementById("polEmailLink").href = `mailto:${cfg.contact_email}`;
+                }
+                if (cfg.contact_phone) {
+                    document.getElementById("polPhone").textContent = cfg.contact_phone;
+                    document.getElementById("polPhoneLink").href = `tel:${cfg.contact_phone.replace(/\s+/g, "")}`;
+                }
             } catch (_) {}
         });
     </script>

@@ -25,6 +25,7 @@
     },
     { "src": "/api/(.*)", "dest": "/api/index.py" },
     { "src": "/test_orders\\.js", "status": 404 },
+    { "src": "/script\\.js", "status": 404 },
     { "src": "/", "dest": "/frontend/index.html" },
     { "src": "/(.+)", "dest": "/frontend/$1" }
   ]

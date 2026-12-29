@@ -29,7 +29,6 @@ const Auth = {
         const currentRole = this.getRole();
         if (allowedRoles.length > 0 && !allowedRoles.includes(currentRole)) {
             console.warn(`Role '${currentRole}' is not authorized for this page. Required: [${allowedRoles.join(", ")}].`);
-            alert(`Access Restricted: This view is only accessible to ${allowedRoles.join(" / ")} accounts.`);
             this.redirectToRoleDashboard(currentRole);
             return false;
         }
@@ -57,6 +56,9 @@ const Auth = {
         try {
             const data = await API.login(email, password);
             API.setSession(data.access_token, data.user);
+            if (data.user && data.user.role === "CUSTOMER" && window.CartStore) {
+                CartStore.mergeGuestIntoUser(data.user.id);
+            }
             return data.user;
         } catch (error) {
             console.error("Login failed:", error);
@@ -69,6 +71,9 @@ const Auth = {
         try {
             const data = await API.register(name, email, password, phone);
             API.setSession(data.access_token, data.user);
+            if (data.user && data.user.role === "CUSTOMER" && window.CartStore) {
+                CartStore.mergeGuestIntoUser(data.user.id);
+            }
             return data.user;
         } catch (error) {
             console.error("Registration failed:", error);

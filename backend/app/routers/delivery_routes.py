@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 import datetime
 
-from ..database import get_db
+from ..database import get_db, utcnow_naive
 from ..models import User, DeliveryItem, Order
 from ..schemas import DeliveryStatusUpdate, DeliveryOut, DeliveryRejectRequest
 from ..auth import require_roles, check_delivery_ownership
@@ -121,11 +121,11 @@ def update_delivery_status(
 
     # Synchronize timestamps and with Order
     if status_in.status == "Accepted":
-        delivery.accepted_at = datetime.datetime.utcnow()
+        delivery.accepted_at = utcnow_naive()
         if delivery.order:
             delivery.order.delivery_status = f"Accepted by {current_user.name}"
     elif status_in.status == "Picked Up":
-        delivery.picked_up_at = datetime.datetime.utcnow()
+        delivery.picked_up_at = utcnow_naive()
         if delivery.order:
             delivery.order.status = "Assigned to Delivery"
             delivery.order.delivery_status = f"Picked Up from Workshop by {current_user.name}"
@@ -135,7 +135,7 @@ def update_delivery_status(
             delivery.order.delivery_status = f"Out for Delivery by {current_user.name}"
     elif status_in.status == "Delivered":
         delivery.status = "Delivered"
-        delivery.delivered_at = datetime.datetime.utcnow()
+        delivery.delivered_at = utcnow_naive()
         if delivery.order:
             delivery.order.status = "Delivered"
             delivery.order.delivery_status = "Delivered to Customer"
@@ -160,8 +160,9 @@ def reject_delivery_endpoint(
     current_user: User = Depends(require_roles("DELIVERY_MAN")),
     db: Session = Depends(get_db)
 ):
-    target_id = order_id if order_id is not None else delivery_id
-    return reject_delivery_service(db, target_id, current_user, reject_in.reason)
+    if order_id is not None:
+        return reject_delivery_service(db, order_id, current_user, reject_in.reason, by_order_id=True)
+    return reject_delivery_service(db, delivery_id, current_user, reject_in.reason, by_order_id=False)
 
 # --- 4. Delivery History ---
 @router.get("/history")
