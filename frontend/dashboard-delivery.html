@@ -4,16 +4,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ArtisanOS — Delivery Partner Dashboard</title>
+    <meta name="theme-color" content="#30231D">
+    <title>Sanand Kolhapuri Footwear — Delivery Partner Portal</title>
+    <link rel="icon" type="image/svg+xml" href="assets/logo-sanand-icon.svg">
     <link rel="stylesheet" href="style.css">
     <style>
         .delivery-header-summary {
-            background: #0B0B0D;
-            color: #F7F5F1;
+            background: var(--espresso);
+            color: var(--ivory);
             padding: 26px 28px;
-            border-radius: var(--radius-lg);
+            border-radius: var(--radius-md);
             margin-bottom: 24px;
-            border-bottom: 3px solid var(--primary);
+            border-bottom: 3px solid var(--brass);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -22,8 +24,8 @@
         }
 
         .delivery-header-summary h2 {
-            color: #F7F5F1;
-            font-size: 32px;
+            color: var(--ivory);
+            font-size: 28px;
         }
 
         .delivery-tabs {
@@ -90,8 +92,8 @@
         <!-- Header Banner -->
         <div class="delivery-header-summary">
             <div>
-                <h2 style="margin: 0; font-size: 22px;" id="delivPartnerGreeting">Namaste, Delivery Partner 🚚</h2>
-                <p style="margin: 6px 0 0 0; color: #e6dad2; font-size: 14px;">Bhanudas Workshop Dispatch: Manage your assigned customer pickups and live doorstep deliveries.</p>
+                <h2 style="margin: 0; font-size: 24px;" id="delivPartnerGreeting">Namaste, Delivery Partner</h2>
+                <p style="margin: 6px 0 0 0; color: #D8CBB7; font-size: 14px;">Bhanudas Workshop Dispatch: Accept assignments, confirm pickups, and complete doorstep deliveries.</p>
             </div>
             <button type="button" class="btn btn-primary" onclick="loadDeliveryData()">
                 Refresh Deliveries
@@ -128,10 +130,10 @@
         <!-- Tabs -->
         <div class="delivery-tabs">
             <button type="button" class="delivery-tab-btn active" id="tabActiveDelivBtn" onclick="switchDeliveryTab('active')">
-                📦 Active Deliveries (<span id="activeDelivCount">0</span>)
+                Active Deliveries (<span id="activeDelivCount">0</span>)
             </button>
             <button type="button" class="delivery-tab-btn" id="tabHistoryDelivBtn" onclick="switchDeliveryTab('history')">
-                ✅ Delivery History
+                Delivery History
             </button>
         </div>
 

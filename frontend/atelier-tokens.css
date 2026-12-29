@@ -1,0 +1,86 @@
+/* ==========================================================================
+   SANAND KOLHAPURI FOOTWEAR — THE KOLHAPUR ATELIER
+   Canonical Design Tokens (Single Source of Truth)
+   "Heritage craftsmanship meets contemporary luxury."
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+
+:root {
+    /* Core Brand Palette */
+    --espresso: #30231D;
+    --espresso-deep: #221814;
+    --espresso-soft: #433229;
+    --leather: #704B35;
+    --leather-hover: #5A3B29;
+    --brass: #B28A55;
+    --brass-deep: #856336;
+    --brass-light: #D5BA92;
+    --brass-soft: rgba(178, 138, 85, 0.14);
+    --linen: #E9DFCE;
+    --linen-soft: #F1EAE0;
+    --ivory: #F8F5EE;
+    --surface: #FFFDFA;
+
+    /* Semantic UI Aliases */
+    --primary: var(--leather);
+    --primary-hover: var(--leather-hover);
+    --primary-light: #F3EADF;
+    --leather-dark: var(--espresso);
+    --leather-tan: #6C5749;
+    --accent-gold: var(--brass);
+    --accent-gold-soft: var(--brass-soft);
+    --focus-ring: #856336;
+
+    /* Surfaces */
+    --bg-page: var(--ivory);
+    --bg-subtle: var(--linen);
+    --bg-surface: var(--surface);
+    --bg-header: rgba(248, 245, 238, 0.96);
+    --bg-nav: var(--espresso);
+    --bg-nav-hover: #3D2E27;
+
+    /* Typography */
+    --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --text-main: var(--espresso);
+    --text-secondary: #4D3B31;
+    --text-muted: #6C5749;
+    --text-inverse: var(--ivory);
+
+    /* Borders & Radii */
+    --border-color: #DDD2C0;
+    --border-card: #D3C5B0;
+    --border-strong: var(--espresso);
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+
+    /* Elevation */
+    --shadow-sm: 0 2px 10px rgba(48, 35, 29, 0.05);
+    --shadow-md: 0 12px 30px rgba(48, 35, 29, 0.09);
+    --shadow-lg: 0 24px 60px rgba(48, 35, 29, 0.16);
+
+    /* Heritage Status Palette (AA Contrast on Ivory/Surface) */
+    --status-pending-bg: #F6EFE2;
+    --status-pending-text: #7A541C;
+    --status-pending-border: #DEC8A1;
+
+    --status-prod-bg: #EAEFF3;
+    --status-prod-text: #274159;
+    --status-prod-border: #C3D0DC;
+
+    --status-comp-bg: #EBF2EC;
+    --status-comp-text: #274F35;
+    --status-comp-border: #BED2C1;
+
+    --status-canc-bg: #F5E8E6;
+    --status-canc-text: #7E2D24;
+    --status-canc-border: #DFBDB8;
+
+    /* Motion */
+    --ease-atelier: cubic-bezier(0.22, 1, 0.36, 1);
+    --t-fast: 0.18s var(--ease-atelier);
+    --t-base: 0.32s var(--ease-atelier);
+    --t-slow: 0.58s var(--ease-atelier);
+}

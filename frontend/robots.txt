@@ -15,3 +15,4 @@ Disallow: /customers.html
 Disallow: /analytics.html
 Disallow: /login.html
 Disallow: /test_orders.js
+Disallow: /script.js

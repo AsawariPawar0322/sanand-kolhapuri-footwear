@@ -4,6 +4,7 @@ import pandas as pd
 import numpy as np
 from sklearn.linear_model import LinearRegression
 
+from .database import utcnow_naive
 from .models import Order, InventoryItem, ProductionItem, Product
 
 class ArtisanAIEngine:
@@ -150,7 +151,7 @@ class ArtisanAIEngine:
             return {"plan": [], "summary": "No pending orders requiring workbench scheduling."}
 
         plan = []
-        now = datetime.datetime.utcnow()
+        now = utcnow_naive()
 
         for o in pending_orders:
             days_waiting = (now - o.created_at).total_seconds() / 86400.0

@@ -1,7 +1,6 @@
-import datetime
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
-from .database import Base
+from .database import Base, utcnow_naive
 
 class User(Base):
     __tablename__ = "users"
@@ -12,7 +11,7 @@ class User(Base):
     phone = Column(String(20), nullable=True)
     hashed_password = Column(String(255), nullable=False)
     role = Column(String(20), nullable=False, default="CUSTOMER")  # OWNER, CUSTOMER, DELIVERY_MAN
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow_naive)
 
     # Relationships
     orders = relationship("Order", back_populates="customer_user", foreign_keys="Order.customer_id")
@@ -27,6 +26,7 @@ class CustomerProfile(Base):
     user_id = Column(Integer, ForeignKey("users.id"), unique=True, nullable=False)
     address = Column(String(255), default="")
     city = Column(String(100), default="Kolhapur")
+    state = Column(String(100), default="Maharashtra")
     pincode = Column(String(20), default="")
     total_orders = Column(Integer, default=0)
 
@@ -43,7 +43,7 @@ class DeliveryPartnerProfile(Base):
     max_active_deliveries = Column(Integer, default=5)
     vehicle_type = Column(String(50), default="Motorcycle")
     current_location = Column(String(100), default="Kolhapur Central Workshop")
-    last_active_at = Column(DateTime, default=datetime.datetime.utcnow)
+    last_active_at = Column(DateTime, default=utcnow_naive)
 
     user = relationship("User", back_populates="delivery_profile")
 
@@ -62,7 +62,7 @@ class Product(Base):
     image_url = Column(String(255), default="")
     description = Column(Text, default="")
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow_naive)
 
 class InventoryItem(Base):
     __tablename__ = "inventory"
@@ -74,7 +74,7 @@ class InventoryItem(Base):
     unit = Column(String(20), default="sq. ft")
     min_stock = Column(Float, default=10.0)
     supplier = Column(String(150), default="Kolhapur Leather Market")
-    last_updated = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+    last_updated = Column(DateTime, default=utcnow_naive, onupdate=utcnow_naive)
 
 class Order(Base):
     __tablename__ = "orders"
@@ -93,11 +93,13 @@ class Order(Base):
     total_amount = Column(Float, nullable=False, default=0.0)
     status = Column(String(50), default="Pending") 
     # Statuses: Pending, Confirmed, In Production, Ready for Dispatch, Assigned to Delivery, Out for Delivery, Delivered, Cancelled
-    payment_status = Column(String(20), default="Paid")  # Paid, COD, Pending
+    payment_status = Column(String(20), default="Pending")  # Paid, COD, Pending, Failed
+    refund_status = Column(String(30), default="None")  # None, Refund_Pending, Refunded, Not_Required
+    stock_restored = Column(Boolean, default=False, nullable=False)
     delivery_status = Column(String(50), default="Not Dispatched")
     customer_note = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow_naive)
+    updated_at = Column(DateTime, default=utcnow_naive, onupdate=utcnow_naive)
 
     customer_user = relationship("User", back_populates="orders", foreign_keys=[customer_id])
     production_item = relationship("ProductionItem", back_populates="order", uselist=False, cascade="all, delete-orphan")
@@ -134,7 +136,7 @@ class ProductionItem(Base):
     sole_required = Column(Integer, default=1)     # pairs
     thread_required = Column(Float, default=0.2)  # rolls
     status = Column(String(50), default="In Progress") # Not Started, In Progress, Completed, Delayed
-    start_date = Column(DateTime, default=datetime.datetime.utcnow)
+    start_date = Column(DateTime, default=utcnow_naive)
     expected_completion = Column(DateTime, nullable=True)
     notes = Column(Text, default="")
 
@@ -163,7 +165,7 @@ class DeliveryItem(Base):
     customer_phone = Column(String(20), default="")
     delivery_address = Column(String(255), default="")
     status = Column(String(50), default="Assigned") # Assigned, Accepted, Picked Up, Out for Delivery, Delivered, Rejected
-    assigned_at = Column(DateTime, default=datetime.datetime.utcnow)
+    assigned_at = Column(DateTime, default=utcnow_naive)
     accepted_at = Column(DateTime, nullable=True)
     picked_up_at = Column(DateTime, nullable=True)
     delivered_at = Column(DateTime, nullable=True)
@@ -175,6 +177,7 @@ class DeliveryItem(Base):
 
 class Payment(Base):
     __tablename__ = "payments"
+    __table_args__ = (UniqueConstraint("customer_id", "idempotency_key", name="uq_payment_customer_idem"),)
 
     id = Column(Integer, primary_key=True, index=True)
     checkout_ref = Column(String(64), unique=True, index=True, nullable=False)
@@ -185,15 +188,43 @@ class Payment(Base):
     provider_payment_id = Column(String(100), index=True, nullable=True)
     provider_signature = Column(String(255), nullable=True)
     amount = Column(Float, nullable=False, default=0.0)
+    shipping_amount = Column(Float, nullable=False, default=0.0)
     amount_paise = Column(Integer, nullable=False, default=0)
     currency = Column(String(10), nullable=False, default="INR")
-    status = Column(String(30), nullable=False, default="Created")  # Created, Paid, Failed, COD_Pending, Refunded
+    status = Column(String(30), nullable=False, default="Created")  # Created, Paid, Failed, COD_Pending
+    refund_status = Column(String(30), nullable=False, default="None")  # None, Refund_Pending, Refunded, Not_Required
     verified_via = Column(String(30), nullable=True)  # signature, webhook, sandbox, cod
+    idempotency_key = Column(String(80), index=True, nullable=True)
     order_ids = Column(Text, nullable=False, default="[]")  # JSON array of linked Order.id values
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow_naive)
     paid_at = Column(DateTime, nullable=True)
 
     customer = relationship("User", foreign_keys=[customer_id])
+
+class PaymentWebhookEvent(Base):
+    __tablename__ = "payment_webhook_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    event_id = Column(String(120), unique=True, index=True, nullable=False)
+    event_type = Column(String(80), nullable=False, default="")
+    processed_at = Column(DateTime, default=utcnow_naive)
+
+class OrderIdempotency(Base):
+    __tablename__ = "order_idempotency_keys"
+    __table_args__ = (UniqueConstraint("user_id", "idempotency_key", name="uq_order_idem_user_key"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    idempotency_key = Column(String(80), nullable=False, index=True)
+    route = Column(String(64), nullable=False)
+    status = Column(String(32), nullable=False, default="in_progress")  # in_progress, completed, failed, needs_reconciliation
+    request_fingerprint = Column(String(64), nullable=True)
+    checkout_ref = Column(String(64), nullable=True)
+    provider_order_id = Column(String(100), nullable=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), nullable=True)
+    payment_id = Column(Integer, ForeignKey("payments.id"), nullable=True)
+    created_at = Column(DateTime, default=utcnow_naive)
+    updated_at = Column(DateTime, default=utcnow_naive, onupdate=utcnow_naive)
 
 class WishlistItem(Base):
     __tablename__ = "wishlist_items"
@@ -202,7 +233,7 @@ class WishlistItem(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow_naive)
 
     user = relationship("User", foreign_keys=[user_id])
     product = relationship("Product", foreign_keys=[product_id])
@@ -217,7 +248,7 @@ class ProductReview(Base):
     order_id = Column(Integer, ForeignKey("orders.id"), nullable=True)
     rating = Column(Integer, nullable=False)
     comment = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow_naive)
 
     user = relationship("User", foreign_keys=[user_id])
     product = relationship("Product", foreign_keys=[product_id])

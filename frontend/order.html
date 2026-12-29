@@ -300,29 +300,29 @@
                     <div class="incoming-order-card">
                         <div style="flex: 1; min-width: 260px;">
                             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                                <span style="font-weight: 800; font-size: 15px; color: var(--leather-dark);">#${order.order_number}</span>
+                                <span style="font-weight: 800; font-size: 15px; color: var(--espresso);">#${escapeHtml(order.order_number)}</span>
                                 <span class="badge badge-pending">Pending Review</span>
-                                <span class="badge ${order.payment_status === 'Paid' ? 'badge-completed' : 'badge-pending'}">${order.payment_status === 'Paid' ? '✅ Paid' : '💵 COD'}</span>
-                                <span style="font-size: 12px; color: var(--text-muted);">&bull; ${dateStr}</span>
+                                <span class="badge ${order.payment_status === 'Paid' ? 'badge-completed' : order.payment_status === 'COD' ? 'badge-pending' : 'badge-cancelled'}">${order.payment_status === 'Paid' ? 'Paid' : order.payment_status === 'COD' ? 'COD' : escapeHtml(order.payment_status || 'Pending')}</span>
+                                <span style="font-size: 12px; color: var(--text-muted);">&bull; ${escapeHtml(dateStr)}</span>
                             </div>
-                            <div style="font-size: 16px; font-weight: 700; color: var(--leather-dark); margin-bottom: 4px;">
+                            <div style="font-size: 16px; font-weight: 700; color: var(--espresso); margin-bottom: 4px;">
                                 ${escapeHtml(order.product_name)}
                             </div>
-                            <div style="font-size: 13px; color: var(--leather-dark); margin-bottom: 6px;">
-                                Size: <strong>${order.size} (UK/IND)</strong> &bull; Quantity: <strong>${order.quantity} pair${order.quantity > 1 ? 's' : ''}</strong> &bull; Amount: <strong>₹${order.total_amount.toLocaleString("en-IN")}</strong>
+                            <div style="font-size: 13px; color: var(--espresso); margin-bottom: 6px;">
+                                Size: <strong>${escapeHtml(String(order.size))} (UK/IND)</strong> &bull; Quantity: <strong>${Number(order.quantity)} pair${order.quantity > 1 ? 's' : ''}</strong> &bull; Amount: <strong>₹${Number(order.total_amount).toLocaleString("en-IN")}</strong>
                             </div>
-                            <div style="font-size: 12px; color: var(--text-muted); background: rgba(0,0,0,0.03); padding: 6px 10px; border-radius: 4px;">
-                                👤 <strong>${escapeHtml(order.customer_name)}</strong> ${order.customer_phone ? `(📞 ${order.customer_phone})` : ''}<br>
-                                📍 Destination: ${escapeHtml(order.delivery_address || 'Workshop Pickup')}
+                            <div style="font-size: 12px; color: var(--text-muted); background: rgba(48,35,29,0.04); padding: 6px 10px; border-radius: 4px;">
+                                <strong>${escapeHtml(order.customer_name)}</strong> ${order.customer_phone ? `(${escapeHtml(order.customer_phone)})` : ''}<br>
+                                Destination: ${escapeHtml(order.delivery_address || 'Workshop Pickup')}
                             </div>
                         </div>
 
                         <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px;">
-                            <button type="button" class="btn-accept-order" onclick="handleAcceptCustomerOrder(${order.id}, '${order.order_number}')">
-                                ✓ Accept & Send to Workbench
+                            <button type="button" class="btn-accept-order" onclick="handleAcceptCustomerOrder(${Number(order.id)}, '${escapeHtml(order.order_number)}')">
+                                Accept &amp; Send to Workbench
                             </button>
-                            <button type="button" class="btn-reject-order" onclick="handleRejectCustomerOrder(${order.id}, '${order.order_number}')">
-                                ✗ Reject Order
+                            <button type="button" class="btn-reject-order" onclick="handleRejectCustomerOrder(${Number(order.id)}, '${escapeHtml(order.order_number)}')">
+                                Reject Order
                             </button>
                         </div>
                     </div>
@@ -352,34 +352,33 @@
                 const dateStr = order.created_at ? new Date(order.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—";
 
                 tr.innerHTML = `
-                    <td><strong>#${order.order_number}</strong></td>
+                    <td><strong>#${escapeHtml(order.order_number)}</strong></td>
                     <td>
                         <strong>${escapeHtml(order.customer_name)}</strong><br>
-                        <small style="color: var(--text-muted);">${order.customer_phone || ''}</small>
+                        <small style="color: var(--text-muted);">${escapeHtml(order.customer_phone || '')}</small>
                     </td>
                     <td>${escapeHtml(order.product_name)}</td>
-                    <td>Size ${order.size} (${order.quantity} pr)</td>
+                    <td>Size ${escapeHtml(String(order.size))} (${Number(order.quantity)} pr)</td>
                     <td>
-                        <strong>₹${order.total_amount}</strong><br>
-                        <small style="font-weight: 600; color: ${order.payment_status === 'Paid' ? '#237804' : order.payment_status === 'COD' ? '#d46b08' : '#cf1322'};">
+                        <strong>₹${Number(order.total_amount).toLocaleString("en-IN")}</strong><br>
+                        <small style="font-weight: 600; color: ${order.payment_status === 'Paid' ? 'var(--status-comp-text)' : order.payment_status === 'COD' ? 'var(--status-pending-text)' : 'var(--status-canc-text)'};">
                             ${order.payment_status === 'Paid' ? 'Paid' : order.payment_status === 'COD' ? 'COD' : escapeHtml(order.payment_status || 'Pending')}
                         </small>
+                        ${order.refund_status === 'Refund_Pending' ? `<br><span class="badge badge-pending" style="font-size:10px; padding:2px 6px; margin-top:2px;">Refund Pending</span>` : order.refund_status === 'Refunded' ? `<br><span class="badge badge-completed" style="font-size:10px; padding:2px 6px; margin-top:2px;">Refunded</span>` : ''}
                     </td>
                     <td>
-                        <span class="badge ${getBadgeClass(order.status)}">
-                            ${getStatusIcon(order.status)} ${order.status}
-                        </span>
+                        <span class="badge ${getBadgeClass(order.status)}">${escapeHtml(order.status)}</span>
                     </td>
                     <td>
                         <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
                             ${order.status === "Pending" ? `
                                 <button type="button" class="btn btn-primary" style="font-size: 11px; padding: 4px 8px;"
-                                    onclick="handleAcceptCustomerOrder(${order.id}, '${order.order_number}')">
-                                    ✓ Accept
+                                    onclick="handleAcceptCustomerOrder(${Number(order.id)}, '${escapeHtml(order.order_number)}')">
+                                    Accept
                                 </button>
                                 <button type="button" class="btn-reject-order" style="font-size: 11px; padding: 4px 8px;"
-                                    onclick="handleRejectCustomerOrder(${order.id}, '${order.order_number}')">
-                                    ✗ Reject
+                                    onclick="handleRejectCustomerOrder(${Number(order.id)}, '${escapeHtml(order.order_number)}')">
+                                    Reject
                                 </button>
                             ` : `
                                 <select class="table-status-select" onchange="changeStatusDirectly(${order.id}, this.value)">
@@ -563,8 +562,8 @@
         }
 
         function escapeHtml(text) {
-            if (typeof text !== "string") return text;
-            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            if (typeof text !== "string") return String(text ?? "");
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
         }
     </script>
 </body>

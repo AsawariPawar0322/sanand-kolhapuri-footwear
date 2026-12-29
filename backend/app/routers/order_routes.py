@@ -1,14 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 from typing import List, Optional
-import datetime
 
-from ..database import get_db
-from ..models import User, Product, Order, ProductionItem, DeliveryItem
-from ..schemas import OrderItemCreate, OrderCreateByOwner, OrderStatusUpdate, OrderOut
+from ..database import get_db, utcnow_naive
+from ..models import User, Order, ProductionItem, DeliveryItem
+from ..schemas import OrderItemCreate, OrderStatusUpdate, OrderOut
 from ..auth import get_current_user, require_roles, check_order_ownership
-from ..order_utils import generate_unique_order_number
+from ..order_service import create_direct_cod_order
+from ..order_utils import restore_stock_and_update_refund
 
 router = APIRouter(prefix="/orders", tags=["Centralized Orders"])
 
@@ -16,19 +15,20 @@ router = APIRouter(prefix="/orders", tags=["Centralized Orders"])
 @router.post("/", response_model=OrderOut)
 def create_central_order(
     order_in: OrderItemCreate,
-    current_user: User = Depends(get_current_user),
+    request: Request,
+    current_user: User = Depends(require_roles("CUSTOMER", "OWNER")),
     db: Session = Depends(get_db)
 ):
     """
-    Centralized Order Creation Endpoint.
-    Derives authenticated identity from JWT session/token.
-    Enforces that customer_id is tied to the logged-in customer.
+    Centralized Direct COD Order Creation Endpoint.
+    Online payments must use POST /api/payments/create-order.
+    Enforces global `(user_id, idempotency_key)` protection across all routes.
     """
+    idem_key = (request.headers.get("Idempotency-Key") or "").strip()[:80] or None
     product_id = order_in.product_id
-    product_name = order_in.product_name or "Classic Kolhapuri Chappal"
-    size = order_in.size or "8"
+    product_name = order_in.product_name or ""
+    size = order_in.size or ""
     quantity = order_in.quantity or 1
-    unit_price = order_in.unit_price or 0.0
 
     if order_in.items and len(order_in.items) > 0:
         first_item = order_in.items[0]
@@ -36,53 +36,24 @@ def create_central_order(
         product_name = first_item.product_name or product_name
         size = first_item.size or size
         quantity = first_item.quantity or quantity
-        unit_price = first_item.unit_price or unit_price
 
-    # Validate stock if tied to a product catalog item
-    prod = None
-    if product_id:
-        prod = db.query(Product).filter(Product.id == product_id).first()
-    elif product_name:
-        prod = db.query(Product).filter(Product.name.ilike(product_name.strip())).first()
-
-    if prod:
-        if prod.stock < quantity:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Only {prod.stock} pairs available in stock for '{prod.name}'"
-            )
-        prod.stock -= quantity
-        product_id = prod.id
-        product_name = prod.name
-        unit_price = prod.price
-
-    order_number = generate_unique_order_number(db)
-    total_amount = round(unit_price * quantity, 2)
-
-    new_order = Order(
-        order_number=order_number,
+    return create_direct_cod_order(
+        db,
+        actor=current_user,
+        route="central_orders",
+        idem_key=idem_key,
+        product_id=product_id,
+        product_name=product_name,
+        size=size,
+        quantity=quantity,
+        payment_method=order_in.payment_method or "COD",
         customer_id=current_user.id,
         customer_name=current_user.name,
         customer_phone=order_in.customer_phone or current_user.phone or "",
         delivery_address=order_in.delivery_address or "Kolhapur Workshop Delivery",
-        product_id=product_id,
-        product_name=product_name,
-        size=str(size),
-        quantity=quantity,
-        unit_price=unit_price,
-        total_amount=total_amount,
-        status="Pending",
-        payment_status="Paid",
-        delivery_status="Awaiting Artisan Confirmation"
+        customer_note=(order_in.customer_note or "").strip(),
+        increment_profile_orders=True,
     )
-    db.add(new_order)
-
-    if current_user.profile:
-        current_user.profile.total_orders = (current_user.profile.total_orders or 0) + 1
-
-    db.commit()
-    db.refresh(new_order)
-    return new_order
 
 @router.get("/my-orders", response_model=List[OrderOut])
 def get_my_orders_central(
@@ -166,8 +137,9 @@ def update_order_status_central(
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
 
+    was_cancelled = (order.status == "Cancelled")
     order.status = status_in.status
-    order.updated_at = datetime.datetime.utcnow()
+    order.updated_at = utcnow_naive()
 
     # Synchronize delivery status description
     status_desc = {
@@ -202,7 +174,15 @@ def update_order_status_central(
 
     if status_in.status == "Delivered" and order.delivery_item:
         order.delivery_item.status = "Delivered"
-        order.delivery_item.delivered_at = datetime.datetime.utcnow()
+        order.delivery_item.delivered_at = utcnow_naive()
+
+    if status_in.status == "Cancelled" and not was_cancelled:
+        restore_stock_and_update_refund(db, order, reason="Cancelled by Workshop")
+        if order.production_item and order.production_item.status != "Completed":
+            order.production_item.status = "Cancelled"
+        if order.delivery_item and order.delivery_item.status not in ["Delivered", "Rejected"]:
+            order.delivery_item.status = "Rejected"
+            order.delivery_item.rejection_reason = "Order cancelled by workshop"
 
     db.commit()
     db.refresh(order)

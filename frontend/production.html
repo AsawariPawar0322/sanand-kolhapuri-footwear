@@ -340,14 +340,14 @@
         function showAlert(msg, type) {
             const el = document.getElementById("prodAlert");
             el.className = `alert-box alert-${type}`;
-            el.innerHTML = `<span>${msg}</span>`;
+            el.textContent = String(msg || "");
             el.style.display = "flex";
             setTimeout(() => { el.style.display = "none"; }, 4000);
         }
 
         function escapeHtml(text) {
-            if (typeof text !== "string") return text;
-            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            if (typeof text !== "string") return String(text ?? "");
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
         }
     </script>
 </body>

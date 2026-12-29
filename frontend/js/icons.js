@@ -32,19 +32,35 @@
         document.querySelectorAll(".brand-wrapper").forEach((wrapper) => {
             if (wrapper.querySelector('img[src*="logo-sanand"]')) return;
             const subtitle = wrapper.querySelector(".brand-subtitle")?.textContent?.trim() || "Workshop Control Center";
-            wrapper.innerHTML = `<a href="index.html" style="display:flex; align-items:center; gap:12px; text-decoration:none; color:inherit;">
-                <img src="assets/logo-sanand.svg" alt="Sanand Kolhapuri Footwear" style="height:44px; width:auto; display:block;">
-                <span class="brand-subtitle" style="border-left:1.5px solid #D4CFC6; padding-left:12px;">${subtitle}</span>
-            </a>`;
+            const link = document.createElement("a");
+            link.href = "index.html";
+            link.style.cssText = "display:flex; align-items:center; gap:12px; text-decoration:none; color:inherit;";
+            const img = document.createElement("img");
+            img.src = "assets/logo-sanand.svg";
+            img.alt = "Sanand Kolhapuri Footwear";
+            img.style.cssText = "height:44px; width:auto; display:block;";
+            const sub = document.createElement("span");
+            sub.className = "brand-subtitle";
+            sub.style.cssText = "border-left:1px solid var(--border-card); padding-left:12px;";
+            sub.textContent = subtitle;
+            link.appendChild(img);
+            link.appendChild(sub);
+            wrapper.replaceChildren(link);
         });
 
-        // Also inject favicon automatically on pages that don't specify one
+        // Inject favicon & theme-color automatically on pages that don't specify one
         if (!document.querySelector('link[rel="icon"]')) {
             const fav = document.createElement("link");
             fav.rel = "icon";
             fav.type = "image/svg+xml";
             fav.href = "assets/logo-sanand-icon.svg";
             document.head.appendChild(fav);
+        }
+        if (!document.querySelector('meta[name="theme-color"]')) {
+            const tc = document.createElement("meta");
+            tc.name = "theme-color";
+            tc.content = "#30231D";
+            document.head.appendChild(tc);
         }
 
         // Sidebar links
