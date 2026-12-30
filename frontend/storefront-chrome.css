@@ -1,0 +1,492 @@
+/* ==========================================================================
+   SANAND KOLHAPURI FOOTWEAR — SHARED CUSTOMER CHROME
+   Unifies header, mobile nav, buttons, and footer across:
+   product.html, login.html, dashboard-customer.html, policies.html, 404.html
+   without touching Owner or Delivery dashboard stylesheets.
+   ========================================================================== */
+
+header.sf-nav {
+    position: sticky;
+    top: 0;
+    z-index: 500;
+    height: var(--nav-height);
+    min-height: var(--nav-height);
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border-color);
+    backdrop-filter: blur(8px);
+    padding: 0;
+    display: block;
+}
+
+.sf-nav-inner {
+    height: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 0 var(--space-8);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+}
+
+.sf-brand {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.sf-brand img {
+    height: 40px;
+    width: auto;
+    display: block;
+}
+
+/* Neutralize global dashboard `nav` sidebar rule from style.css on customer pages */
+body.sf-subpage nav.sf-nav-links,
+body.sf-subpage nav.policy-jump {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    position: static;
+    top: auto;
+    background: transparent;
+    border: none;
+    padding: 0;
+    overflow: visible;
+    scrollbar-width: auto;
+    flex-shrink: 1;
+}
+
+body.sf-subpage nav.sf-nav-links {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 28px;
+}
+
+body.sf-subpage nav.sf-nav-links a {
+    display: inline-block;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--text-secondary);
+    padding: 6px 0;
+    border: none;
+    border-radius: 0;
+    position: relative;
+    background: transparent;
+    transition: color var(--t-fast);
+}
+
+body.sf-subpage nav.sf-nav-links a:hover {
+    background: transparent;
+    color: var(--espresso);
+}
+
+body.sf-subpage nav.policy-jump {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+}
+
+body.sf-subpage nav.policy-jump a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--espresso);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+
+body.sf-subpage nav.policy-jump a:hover {
+    background: var(--espresso);
+    border-color: var(--espresso);
+    color: var(--ivory);
+}
+
+.sf-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.sf-nav-links a {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--text-secondary);
+    padding: 6px 0;
+    position: relative;
+    transition: color var(--t-fast);
+}
+
+.sf-nav-links a:hover {
+    color: var(--espresso);
+}
+
+.sf-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-shrink: 0;
+}
+
+.sf-account-link {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--espresso);
+    padding: 8px 10px;
+    transition: color var(--t-fast);
+}
+
+.sf-account-link:hover {
+    color: var(--leather);
+}
+
+.sf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+
+.sf-btn-primary {
+    background: var(--espresso);
+    border-color: var(--espresso);
+    color: var(--ivory);
+}
+
+.sf-btn-primary:hover {
+    background: var(--leather);
+    border-color: var(--leather);
+    color: var(--ivory);
+}
+
+/* Override Auth.renderHeaderUserInfo() placement cleanly inside sf-nav-auth */
+header.sf-nav.sf-nav-auth {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: 0 var(--space-8);
+}
+
+header.sf-nav.sf-nav-auth .sf-nav-left {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-width: 0;
+}
+
+header.sf-nav .header-user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+header.sf-nav .user-pill {
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 4px 10px;
+}
+
+header.sf-nav .btn-logout {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-card);
+    color: var(--espresso);
+    background: transparent;
+    font-size: 11px;
+}
+
+header.sf-nav .btn-logout:hover {
+    background: var(--espresso);
+    border-color: var(--espresso);
+    color: var(--ivory);
+}
+
+.sf-menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch-min);
+    height: var(--touch-min);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-card);
+    background: var(--surface);
+    color: var(--espresso);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+nav.sf-mobile-drawer {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    height: auto;
+    max-height: 100dvh;
+    overflow-y: auto;
+    width: 100%;
+    transform: none;
+    background: var(--surface);
+    border-right: none;
+    border-bottom: 1px solid var(--border-card);
+    padding: var(--space-3) var(--space-5) var(--space-5);
+    z-index: 499;
+    flex-direction: column;
+    gap: 0;
+    box-shadow: var(--shadow-lg);
+}
+
+nav.sf-mobile-drawer.open {
+    display: flex;
+}
+
+nav.sf-mobile-drawer a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 4px;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--espresso);
+    border-left: none;
+    border-radius: 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+nav.sf-mobile-drawer a:hover {
+    background: transparent;
+    color: var(--leather);
+}
+
+nav.sf-mobile-drawer a:last-child {
+    border-bottom: none;
+}
+
+/* Unified Multi-Column Footer */
+footer.sf-footer {
+    margin-top: auto;
+    background: var(--espresso-deep);
+    color: var(--linen);
+    padding: var(--space-14) 0 var(--space-8);
+}
+
+.sf-footer-inner {
+    width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 0 var(--space-8);
+}
+
+.sf-footer-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+    gap: var(--space-10);
+    padding-bottom: var(--space-8);
+    border-bottom: 1px solid rgba(234, 225, 211, 0.14);
+}
+
+.sf-footer-brand img {
+    height: 36px;
+    width: auto;
+    display: block;
+    margin-bottom: var(--space-3);
+}
+
+.sf-footer-brand p {
+    font-size: 13.5px;
+    color: rgba(248, 245, 238, 0.76);
+    line-height: 1.65;
+    margin: 0;
+    max-width: 32ch;
+}
+
+.sf-footer-col h4 {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass-light);
+    margin: 0 0 var(--space-3) 0;
+}
+
+.sf-footer-col a,
+.sf-footer-col .sf-footer-text {
+    display: block;
+    font-size: 13.5px;
+    color: rgba(248, 245, 238, 0.82);
+    text-decoration: none;
+    margin-bottom: 9px;
+    line-height: 1.5;
+    transition: color var(--t-fast);
+}
+
+.sf-footer-col a:hover {
+    color: var(--brass-light);
+}
+
+.sf-footer-bottom {
+    padding-top: var(--space-5);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    font-size: 12.5px;
+    color: rgba(248, 245, 238, 0.68);
+}
+
+.sf-staff-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+}
+
+.sf-staff-links span {
+    color: rgba(217, 191, 150, 0.8);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 11px;
+}
+
+.sf-staff-links a {
+    color: rgba(248, 245, 238, 0.82);
+    text-decoration: none;
+}
+
+.sf-staff-links a:hover {
+    color: var(--ivory);
+    text-decoration: underline;
+}
+
+/* Harmonized flat button & card polish on customer pages */
+body.sf-subpage .btn {
+    border-radius: var(--radius-sm);
+    min-height: var(--touch-min);
+    letter-spacing: 0.07em;
+}
+
+body.sf-subpage .btn-xs {
+    min-height: 36px;
+}
+
+body.sf-subpage .chappal-card,
+body.sf-subpage .card {
+    border-width: 1px;
+    border-color: var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+body.sf-subpage .chappal-card:hover {
+    border-color: var(--border-card);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+body.sf-subpage .chappal-price {
+    font-family: var(--font-sans);
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1024px) {
+    .sf-footer-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 860px) {
+    body.sf-subpage nav.sf-nav-links,
+    .sf-nav-links,
+    .sf-account-link {
+        display: none;
+    }
+    .sf-menu-toggle {
+        display: inline-flex;
+    }
+    .sf-nav-inner,
+    .sf-footer-inner {
+        padding: 0 var(--space-5);
+    }
+}
+
+@media (max-width: 640px) {
+    header.sf-nav {
+        height: var(--nav-height-mobile);
+        min-height: var(--nav-height-mobile);
+    }
+    .sf-nav-inner,
+    .sf-footer-inner {
+        padding: 0 var(--space-4);
+        gap: var(--space-2);
+    }
+    .sf-brand img {
+        height: 30px;
+    }
+    header.sf-nav .user-pill {
+        display: none;
+    }
+    header.sf-nav .sf-btn {
+        min-height: 38px;
+        padding: 0 11px;
+        font-size: 11px;
+    }
+    .sf-footer {
+        padding: var(--space-10) 0 var(--space-6);
+    }
+    .sf-footer-grid {
+        grid-template-columns: 1fr;
+        gap: var(--space-6);
+    }
+    .sf-footer-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

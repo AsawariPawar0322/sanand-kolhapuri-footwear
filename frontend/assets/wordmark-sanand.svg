@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 48" width="248" height="48" role="img" aria-label="Sanand Kolhapuri Footwear">
+  <!-- Minimalist diamond atelier monogram -->
+  <g transform="translate(2, 4)">
+    <polygon points="20,1 39,20 20,39 1,20" fill="none" stroke="#30231D" stroke-width="1.6"/>
+    <polygon points="20,6 34,20 20,34 6,20" fill="none" stroke="#B28A55" stroke-width="1"/>
+    <text x="20" y="25.5" text-anchor="middle" font-family="'Playfair Display', Georgia, 'Times New Roman', serif" font-size="16" font-weight="600" fill="#30231D">S</text>
+  </g>
+  <line x1="54" y1="8" x2="54" y2="40" stroke="#DFD5C5" stroke-width="1"/>
+  <!-- Wordmark -->
+  <text x="68" y="25" font-family="'Playfair Display', Georgia, 'Times New Roman', serif" font-size="22" font-weight="600" letter-spacing="4.2" fill="#30231D">SANAND</text>
+  <text x="69" y="39" font-family="'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="8.5" font-weight="600" letter-spacing="2.8" fill="#645042">KOLHAPURI FOOTWEAR</text>
+</svg>

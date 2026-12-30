@@ -232,10 +232,13 @@ def test_c6_webhook_signature_amount_and_idempotency():
         finally:
             db.close()
 
-        # 4. Refund webhook marks refund_status=Refunded only upon provider confirmation
+        # 4. Refund webhook marks refund_status=Refunded only with verified full cumulative provider evidence
         body_refund = json.dumps({
             "event": "refund.processed",
-            "payload": {"refund": {"entity": {"id": "rfnd_001", "payment_id": "pay_wh_001"}}}
+            "payload": {
+                "refund": {"entity": {"id": "rfnd_001", "payment_id": "pay_wh_001", "amount": amt_paise, "currency": "INR", "status": "processed"}},
+                "payment": {"entity": {"id": "pay_wh_001", "order_id": rzp_oid, "amount": amt_paise, "amount_refunded": amt_paise, "currency": "INR", "refund_status": "full", "status": "refunded"}},
+            }
         }).encode("utf-8")
         sig_ref = hmac.new(webhook_secret.encode("utf-8"), body_refund, hashlib.sha256).hexdigest()
         rf = client.post("/api/payments/webhook", content=body_refund, headers={

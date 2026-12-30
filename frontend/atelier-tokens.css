@@ -1,24 +1,23 @@
 /* ==========================================================================
-   SANAND KOLHAPURI FOOTWEAR — THE KOLHAPUR ATELIER
+   SANAND KOLHAPURI FOOTWEAR — THE KOLHAPUR ATELIER (QUIET HERITAGE)
    Canonical Design Tokens (Single Source of Truth)
-   "Heritage craftsmanship meets contemporary luxury."
+   Note: Google Fonts are loaded via <link rel="preconnect"> in HTML <head>
+   to avoid CSS @import waterfalls and improve first paint.
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
-
 :root {
-    /* Core Brand Palette */
+    /* Core Brand Palette — Grounded Earth, Warm Ivory & Antique Brass */
     --espresso: #30231D;
-    --espresso-deep: #221814;
+    --espresso-deep: #1E1511;
     --espresso-soft: #433229;
     --leather: #704B35;
-    --leather-hover: #5A3B29;
+    --leather-hover: #583927;
     --brass: #B28A55;
-    --brass-deep: #856336;
-    --brass-light: #D5BA92;
+    --brass-deep: #805E31;
+    --brass-light: #D9BF96;
     --brass-soft: rgba(178, 138, 85, 0.14);
-    --linen: #E9DFCE;
-    --linen-soft: #F1EAE0;
+    --linen: #EAE1D3;
+    --linen-soft: #F3EDE3;
     --ivory: #F8F5EE;
     --surface: #FFFDFA;
 
@@ -27,10 +26,10 @@
     --primary-hover: var(--leather-hover);
     --primary-light: #F3EADF;
     --leather-dark: var(--espresso);
-    --leather-tan: #6C5749;
+    --leather-tan: #645042;
     --accent-gold: var(--brass);
     --accent-gold-soft: var(--brass-soft);
-    --focus-ring: #856336;
+    --focus-ring: #805E31;
 
     /* Surfaces */
     --bg-page: var(--ivory);
@@ -44,22 +43,54 @@
     --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --text-main: var(--espresso);
-    --text-secondary: #4D3B31;
-    --text-muted: #6C5749;
+    --text-secondary: #48372D;
+    --text-muted: #645042; /* >= 5.5:1 AA on ivory & surface */
     --text-inverse: var(--ivory);
 
+    /* Type Scale */
+    --text-xs: 0.75rem;     /* 12px */
+    --text-sm: 0.8125rem;   /* 13px */
+    --text-base: 0.9375rem; /* 15px */
+    --text-md: 1rem;        /* 16px */
+    --text-lg: 1.1875rem;   /* 19px */
+    --text-xl: 1.5rem;      /* 24px */
+    --text-2xl: 2rem;       /* 32px */
+    --text-3xl: 2.75rem;    /* 44px */
+
+    /* Spacing Scale (8px rhythm with 4px half-step) */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-14: 56px;
+    --space-16: 64px;
+    --space-20: 80px;
+
+    /* Layout */
+    --container-max: 1280px;
+    --container-narrow: 920px;
+    --nav-height: 68px;
+    --nav-height-mobile: 60px;
+    --touch-min: 44px;
+
     /* Borders & Radii */
-    --border-color: #DDD2C0;
-    --border-card: #D3C5B0;
+    --border-color: #DFD5C5;
+    --border-card: #D4C6B2;
     --border-strong: var(--espresso);
     --radius-sm: 4px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
+    --radius-md: 6px;
+    --radius-lg: 10px;
+    --radius-pill: 999px;
 
-    /* Elevation */
-    --shadow-sm: 0 2px 10px rgba(48, 35, 29, 0.05);
-    --shadow-md: 0 12px 30px rgba(48, 35, 29, 0.09);
-    --shadow-lg: 0 24px 60px rgba(48, 35, 29, 0.16);
+    /* Restrained Elevation */
+    --shadow-sm: 0 1px 4px rgba(30, 21, 17, 0.05);
+    --shadow-md: 0 8px 24px rgba(30, 21, 17, 0.08);
+    --shadow-lg: 0 20px 50px rgba(30, 21, 17, 0.14);
 
     /* Heritage Status Palette (AA Contrast on Ivory/Surface) */
     --status-pending-bg: #F6EFE2;
@@ -78,9 +109,9 @@
     --status-canc-text: #7E2D24;
     --status-canc-border: #DFBDB8;
 
-    /* Motion */
+    /* Purposeful Motion */
     --ease-atelier: cubic-bezier(0.22, 1, 0.36, 1);
     --t-fast: 0.18s var(--ease-atelier);
-    --t-base: 0.32s var(--ease-atelier);
-    --t-slow: 0.58s var(--ease-atelier);
+    --t-base: 0.28s var(--ease-atelier);
+    --t-slow: 0.45s var(--ease-atelier);
 }

@@ -12,6 +12,8 @@ from ..auth import require_roles, get_current_user, check_order_ownership
 from ..config import settings
 from ..order_service import create_direct_cod_order
 from ..order_utils import (
+    lock_order_with_payments,
+    parse_strict_order_ids_or_400,
     restore_stock_and_update_refund,
     validate_indian_pincode,
 )
@@ -221,9 +223,7 @@ def cancel_pending_order(
     current_user: User = Depends(require_roles("CUSTOMER")),
     db: Session = Depends(get_db)
 ):
-    order = db.query(Order).filter(Order.id == order_id).first()
-    if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
+    order, locked_payments = lock_order_with_payments(db, order_id, lock_sibling_orders=True)
 
     check_order_ownership(order, current_user)
 
@@ -238,7 +238,9 @@ def cancel_pending_order(
     order.updated_at = utcnow_naive()
 
     # Exact-once stock restoration & separate refund_status tracking
-    restore_stock_and_update_refund(db, order, reason="Cancelled by Customer")
+    restore_stock_and_update_refund(
+        db, order, reason="Cancelled by Customer", locked_payments=locked_payments
+    )
     refund_note = (
         " Refund is pending via Razorpay (5–7 business days)."
         if order.refund_status == "Refund_Pending"
@@ -269,14 +271,10 @@ def get_order_receipt(
 
     check_order_ownership(order, current_user)
 
-    import json
     matched_payment = None
     payments = db.query(Payment).filter(Payment.customer_id == order.customer_id).order_by(Payment.created_at.desc()).all()
     for p in payments:
-        try:
-            ids = [int(x) for x in json.loads(p.order_ids or "[]")]
-        except (ValueError, TypeError):
-            ids = []
+        ids = parse_strict_order_ids_or_400(p.order_ids, p.checkout_ref)
         if order.id in ids:
             matched_payment = {
                 "checkout_ref": p.checkout_ref,

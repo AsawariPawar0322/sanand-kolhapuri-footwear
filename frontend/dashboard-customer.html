@@ -8,7 +8,11 @@
     <meta name="theme-color" content="#30231D">
     <title>Sanand Kolhapuri Footwear — Customer Portal</title>
     <link rel="icon" type="image/svg+xml" href="assets/logo-sanand-icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="storefront-chrome.css">
     <style>
         .customer-shell {
             max-width: 1220px;
@@ -17,12 +21,36 @@
             width: 100%;
         }
 
+        .customer-tabs-wrap {
+            position: relative;
+            margin-bottom: 22px;
+        }
+
+        .customer-tabs-wrap::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 1px;
+            width: 38px;
+            background: linear-gradient(90deg, rgba(248, 245, 238, 0) 0%, var(--bg-page) 88%);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity var(--t-fast);
+        }
+
+        .customer-tabs-wrap.can-scroll-right::after {
+            opacity: 1;
+        }
+
         .customer-tabs {
             display: flex;
             gap: 6px;
-            margin-bottom: 22px;
+            margin-bottom: 0;
             border-bottom: 1px solid var(--border-color);
             overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
         }
 
         .customer-tab-btn {
@@ -34,12 +62,84 @@
             font-weight: 600;
             color: var(--text-muted);
             padding: 11px 16px;
+            min-height: 44px;
             cursor: pointer;
             white-space: nowrap;
             transition: all 0.15s ease;
             display: inline-flex;
             align-items: center;
-            gap: 7px;
+            gap: 0;
+        }
+
+        .customer-tab-btn:focus-visible {
+            outline: 2px solid var(--focus-ring);
+            outline-offset: -2px;
+        }
+
+        .customer-shell .filter-pill {
+            min-height: 38px;
+            padding: 0 14px;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .customer-shell .size-pill {
+            min-width: 40px;
+            min-height: 40px;
+            height: 40px;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cust-card-cat {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--brass-deep);
+            margin-bottom: 4px;
+        }
+
+        .cust-size-guide-btn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-family: var(--font-sans);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            padding: 8px 4px;
+            min-height: 36px;
+        }
+
+        .cart-remove-btn {
+            background: none;
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+            color: var(--status-canc-text);
+            cursor: pointer;
+            font-size: 20px;
+            line-height: 1;
+            min-width: 44px;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background var(--t-fast), border-color var(--t-fast);
+        }
+
+        .cart-remove-btn:hover {
+            background: var(--status-canc-bg);
+            border-color: var(--status-canc-border);
+        }
+
+        #cartModal .btn-action {
+            width: 40px;
+            height: 40px;
         }
 
         .customer-tab-btn:hover {
@@ -177,6 +277,41 @@
             margin-top: 10px;
         }
 
+        .customer-shell .card-container {
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            gap: 0;
+            overflow: hidden;
+        }
+
+        .customer-shell .card-container .card {
+            border: none;
+            border-right: 1px solid var(--border-color);
+            border-radius: 0;
+            box-shadow: none;
+            padding: 18px 20px;
+            background: transparent;
+        }
+
+        .customer-shell .card-container .card:last-child {
+            border-right: none;
+        }
+
+        .customer-shell .card-container .card:hover {
+            transform: none;
+            box-shadow: none;
+            border-color: var(--border-color);
+            background: var(--linen-soft);
+        }
+
+        .customer-shell .card-container .order-number {
+            font-family: var(--font-sans);
+            font-size: 26px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
         @media (max-width: 640px) {
             .customer-shell {
                 padding: 0 12px;
@@ -184,22 +319,56 @@
             }
             .customer-shell .card-container {
                 grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-                gap: 10px;
+                gap: 0;
             }
             .customer-shell .card-container .card {
                 padding: 14px;
+                border-bottom: 1px solid var(--border-color);
+            }
+            .customer-shell .card-container .card:nth-child(even) {
+                border-right: none;
+            }
+            .customer-shell .card-container .card:nth-last-child(-n+2) {
+                border-bottom: none;
             }
             .customer-shell .card-container .order-number {
-                font-size: 26px;
+                font-size: 22px;
+            }
+            header.sf-nav.sf-nav-auth {
+                padding: 0 14px;
             }
             .customer-tab-btn {
-                padding: 11px 12px;
-                font-size: 12.5px;
+                padding: 11px 14px;
+                font-size: 13px;
+                min-height: 44px;
+            }
+            header.sf-nav .btn-logout {
+                min-height: 44px;
+                padding: 0 14px;
+            }
+            .customer-shell .filter-pill {
+                min-height: 44px;
+                padding: 0 14px;
+            }
+            .customer-shell .size-pill {
+                min-width: 44px;
+                min-height: 44px;
+                height: 44px;
+            }
+            .cust-size-guide-btn {
+                min-height: 44px;
+                padding: 0 8px;
+                display: inline-flex;
+                align-items: center;
+            }
+            #cartModal .btn-action {
+                width: 44px;
+                height: 44px;
             }
             .btn-logout,
             .filter-pill,
             .btn-xs {
-                min-height: 36px;
+                min-height: 44px;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
@@ -248,28 +417,28 @@
     </style>
 </head>
 
-<body>
-    <header>
-        <div class="brand-wrapper">
-            <a href="index.html" style="display:flex; align-items:center; text-decoration:none;">
-                <img src="assets/logo-sanand.svg" alt="Sanand Kolhapuri Footwear" style="height: 46px; width: auto; display: block;">
+<body class="sf-subpage">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <header class="sf-nav sf-nav-auth">
+        <div class="sf-nav-left">
+            <a href="index.html" class="sf-brand" aria-label="Sanand Kolhapuri Footwear Home">
+                <img src="assets/wordmark-sanand.svg" alt="Sanand Kolhapuri Footwear">
             </a>
-        </div>
-        <div class="header-nav-links">
-            <a href="index.html#wall">Public Storefront</a>
-            <a href="policies.html">Policies</a>
+            <nav class="sf-nav-links" aria-label="Primary navigation">
+                <a href="index.html#collection">Storefront</a>
+                <a href="index.html#craft">Our Craft</a>
+                <a href="policies.html">Policies</a>
+            </nav>
         </div>
     </header>
 
-    <div class="customer-shell">
-        <div class="dashboard-intro" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+    <main id="main-content" class="customer-shell">
+        <div class="dashboard-intro" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; border:1px solid var(--border-color); border-left:3px solid var(--espresso); box-shadow:none;">
             <div>
-                <h2 id="custWelcomeGreeting">Namaste</h2>
-                <p>Browse authentic Kolhapuri chappals, save favorites, pay via Razorpay or COD, and track every pair from workbench to doorstep.</p>
+                <h1 id="custWelcomeGreeting" style="font-size:26px; margin:0 0 4px 0; line-height:1.2;">Namaste</h1>
+                <p>Browse handcrafted Kolhapuri chappals, save favorites, and follow every pair from Bhanudas's workshop to your doorstep.</p>
             </div>
-            <button type="button" class="btn btn-dark" onclick="openCartModal()">
-                Cart (<span id="cartCountBtn">0</span>)
-            </button>
+            <button type="button" class="btn btn-dark" onclick="openCartModal()"><span>Cart (<span id="cartCountBtn">0</span>)</span></button>
         </div>
 
         <!-- Live Order Update Notification Strip -->
@@ -318,22 +487,14 @@
         </div>
 
         <!-- Tabs -->
-        <div class="customer-tabs">
-            <button type="button" class="customer-tab-btn active" id="tabBrowseBtn" onclick="switchCustomerTab('browse')">
-                Browse Chappals
-            </button>
-            <button type="button" class="customer-tab-btn" id="tabOrdersBtn" onclick="switchCustomerTab('orders')">
-                My Orders (<span id="myOrdersTabCount">0</span>)
-            </button>
-            <button type="button" class="customer-tab-btn" id="tabWishlistBtn" onclick="switchCustomerTab('wishlist')">
-                Wishlist (<span id="wishlistTabCount">0</span>)
-            </button>
-            <button type="button" class="customer-tab-btn" id="tabPaymentsBtn" onclick="switchCustomerTab('payments')">
-                Payments
-            </button>
-            <button type="button" class="customer-tab-btn" id="tabProfileBtn" onclick="switchCustomerTab('profile')">
-                My Profile
-            </button>
+        <div class="customer-tabs-wrap" id="customerTabsWrap">
+            <div class="customer-tabs" id="customerTabsScroller">
+                <button type="button" class="customer-tab-btn active" id="tabBrowseBtn" onclick="switchCustomerTab('browse')">Browse Chappals</button>
+                <button type="button" class="customer-tab-btn" id="tabOrdersBtn" onclick="switchCustomerTab('orders')"><span>My Orders (<span id="myOrdersTabCount">0</span>)</span></button>
+                <button type="button" class="customer-tab-btn" id="tabWishlistBtn" onclick="switchCustomerTab('wishlist')"><span>Wishlist (<span id="wishlistTabCount">0</span>)</span></button>
+                <button type="button" class="customer-tab-btn" id="tabPaymentsBtn" onclick="switchCustomerTab('payments')">Payments</button>
+                <button type="button" class="customer-tab-btn" id="tabProfileBtn" onclick="switchCustomerTab('profile')">My Profile</button>
+            </div>
         </div>
 
         <!-- TAB 1: BROWSE -->
@@ -341,7 +502,7 @@
             <div class="table-card" style="padding:16px 20px; margin-bottom:18px;">
                 <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
                     <div class="search-box" style="flex:1; min-width:220px;">
-                        <input type="text" id="custSearchInput" placeholder="Search handcrafted designs..." style="width:100%;" oninput="filterCatalog()">
+                        <input type="text" id="custSearchInput" aria-label="Search handcrafted designs" placeholder="Search handcrafted designs..." style="width:100%;" oninput="filterCatalog()">
                     </div>
                     <div class="filter-pills">
                         <button type="button" class="filter-pill active" onclick="setCategoryFilter('all', this)">All</button>
@@ -408,7 +569,7 @@
                 <div class="table-header">
                     <div>
                         <h2>Payment History</h2>
-                        <p class="subtitle">Verified Razorpay online transactions and Cash on Delivery records</p>
+                        <p class="subtitle">Transaction and Cash on Delivery records for your orders</p>
                     </div>
                 </div>
                 <div class="table-responsive">
@@ -439,15 +600,15 @@
                 <form id="profileForm" onsubmit="event.preventDefault(); handleProfileSubmit();">
                     <div class="two-col-form">
                         <div class="form-group">
-                            <label>Full Name</label>
+                            <label for="profName">Full Name</label>
                             <input type="text" id="profName" required>
                         </div>
                         <div class="form-group">
-                            <label>Email Address</label>
+                            <label for="profEmail">Email Address</label>
                             <input type="email" id="profEmail" readonly style="background:var(--bg-subtle);">
                         </div>
                         <div class="form-group">
-                            <label>Phone Number</label>
+                            <label for="profPhone">Phone Number</label>
                             <input type="tel" id="profPhone" placeholder="+91 98765 43210">
                         </div>
                         <div class="form-group">
@@ -495,7 +656,7 @@
                 </form>
             </div>
         </div>
-    </div>
+    </main>
 
     <!-- Floating Cart Bar -->
     <button type="button" class="cart-bar" id="floatingCartBar" onclick="openCartModal()" aria-label="Open shopping cart and checkout">
@@ -531,7 +692,7 @@
                         </div>
                         <div style="display:flex; justify-content:space-between; align-items:baseline; padding-top:8px; border-top:1px dashed var(--border-card);">
                             <span style="font-size:14px; font-weight:700; color:var(--espresso);">Final Payable</span>
-                            <span id="cartModalGrandTotal" style="font-family:var(--font-display); font-size:28px; font-weight:600; color:var(--espresso);">₹0</span>
+                            <span id="cartModalGrandTotal" style="font-family:var(--font-sans); font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--espresso);">₹0</span>
                         </div>
                     </div>
 
@@ -685,7 +846,7 @@
                     <button type="button" onclick="setReviewRating(5)">★</button>
                 </div>
                 <div class="form-group">
-                    <label>Your Review (Optional)</label>
+                    <label for="reviewComment">Your Review (Optional)</label>
                     <textarea id="reviewComment" rows="3" placeholder="Share how the leather fit, finish, and comfort feel..."></textarea>
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
@@ -733,15 +894,40 @@
         </div>
     </div>
 
-    <footer class="site-footer">
-        <div class="site-footer-inner">
-            <span>&copy; 2026 Sanand Kolhapuri Footwear &middot; Kolhapur, Maharashtra</span>
-            <div>
-                <a href="policies.html#shipping">Shipping</a>
-                <a href="policies.html#refunds">Returns &amp; Refunds</a>
-                <a href="policies.html#privacy">Privacy</a>
-                <a href="policies.html#terms">Terms</a>
-                <a href="policies.html#contact">Contact</a>
+    <footer class="sf-footer">
+        <div class="sf-footer-inner">
+            <div class="sf-footer-grid">
+                <div class="sf-footer-brand">
+                    <img src="assets/wordmark-sanand-light.svg" alt="Sanand Kolhapuri Footwear">
+                    <p>Handcrafted vegetable-tanned Kolhapuri footwear made directly in Bhanudas's workshop in Kolhapur, Maharashtra.</p>
+                </div>
+                <div class="sf-footer-col">
+                    <h4>Shop</h4>
+                    <a href="index.html#collection">All Pairs</a>
+                    <a href="index.html#craft">Our Craft</a>
+                </div>
+                <div class="sf-footer-col">
+                    <h4>Policies</h4>
+                    <a href="policies.html#shipping">Shipping &amp; Timelines</a>
+                    <a href="policies.html#refunds">Returns &amp; Exchanges</a>
+                    <a href="policies.html#care">Footwear Care</a>
+                    <a href="policies.html#privacy">Privacy Policy</a>
+                    <a href="policies.html#terms">Terms &amp; Conditions</a>
+                </div>
+                <div class="sf-footer-col">
+                    <h4>Workshop Contact</h4>
+                    <span class="sf-footer-text" id="custFootAddr">Kolhapur, Maharashtra, India</span>
+                    <a id="custFootEmailLink" href="mailto:hello@sanandkolhapuri.in"><span id="custFootEmail">hello@sanandkolhapuri.in</span></a>
+                    <a id="custFootPhoneLink" href="tel:+919822011223"><span id="custFootPhone">+91 98220 11223</span></a>
+                </div>
+            </div>
+            <div class="sf-footer-bottom">
+                <span>&copy; 2026 Sanand Kolhapuri Footwear &middot; Kolhapur, Maharashtra</span>
+                <div class="sf-staff-links" aria-label="Staff portals">
+                    <span>Staff</span>
+                    <a href="login.html?role=OWNER">Owner Portal</a>
+                    <a href="login.html?role=DELIVERY_MAN">Delivery Portal</a>
+                </div>
             </div>
         </div>
     </footer>
@@ -752,10 +938,36 @@
     <script src="js/icons.js"></script>
     <script src="js/customer.js"></script>
     <script>
+        function syncCustomerTabsFade() {
+            const wrap = document.getElementById("customerTabsWrap");
+            const scroller = document.getElementById("customerTabsScroller");
+            if (!wrap || !scroller) return;
+            const canScroll = scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft > 4;
+            wrap.classList.toggle("can-scroll-right", canScroll);
+        }
+
         document.addEventListener("DOMContentLoaded", () => {
             if (Auth.protectRoute(["CUSTOMER"])) {
                 initCustomerDashboard();
             }
+            const scroller = document.getElementById("customerTabsScroller");
+            if (scroller) {
+                scroller.addEventListener("scroll", syncCustomerTabsFade, { passive: true });
+                window.addEventListener("resize", syncCustomerTabsFade);
+                setTimeout(syncCustomerTabsFade, 120);
+            }
+            API.getPublicConfig().then(cfg => {
+                if (!cfg) return;
+                if (cfg.workshop_address) document.getElementById("custFootAddr").textContent = cfg.workshop_address;
+                if (cfg.contact_email) {
+                    document.getElementById("custFootEmail").textContent = cfg.contact_email;
+                    document.getElementById("custFootEmailLink").href = `mailto:${cfg.contact_email}`;
+                }
+                if (cfg.contact_phone) {
+                    document.getElementById("custFootPhone").textContent = cfg.contact_phone;
+                    document.getElementById("custFootPhoneLink").href = `tel:${cfg.contact_phone.replace(/\s+/g, "")}`;
+                }
+            }).catch(() => {});
         });
     </script>
 </body>

@@ -28,6 +28,8 @@ from ..order_utils import (
     atomic_reserve_stock,
     calculate_shipping_fee,
     generate_unique_order_number,
+    lock_query,
+    parse_strict_order_ids_or_400,
     restore_stock_and_update_refund,
     validate_indian_pincode,
     validate_payment_method,
@@ -177,14 +179,9 @@ def _verify_razorpay_signature(order_id: str, payment_id: str, signature: str) -
     return hmac.compare_digest(expected, signature)
 
 
-def _restore_order_stock(db: Session, order: Order) -> None:
-    if order.product_id:
-        prod = db.query(Product).filter(Product.id == order.product_id).first()
-        if prod:
-            prod.stock += order.quantity
-
-
-def _parse_order_ids(payment: Payment) -> List[int]:
+def _parse_order_ids(payment: Payment, *, strict: bool = False) -> List[int]:
+    if strict:
+        return parse_strict_order_ids_or_400(payment.order_ids, payment.checkout_ref)
     try:
         raw = json.loads(payment.order_ids or "[]")
         return [int(x) for x in raw]
@@ -241,35 +238,55 @@ def _serialize_payment(p: Payment) -> dict:
 
 
 def _mark_payment_paid(db: Session, payment: Payment, payment_id: str, signature: str, via: str) -> List[Order]:
-    order_ids = _parse_order_ids(payment)
-    orders = db.query(Order).filter(Order.id.in_(order_ids)).all() if order_ids else []
+    """Caller must hold row lock on `payment` before calling; locks linked Order rows in ascending ID order."""
+    order_ids = sorted(_parse_order_ids(payment, strict=True))
+    orders = (
+        lock_query(db.query(Order).filter(Order.id.in_(order_ids)).order_by(Order.id.asc()), db).all()
+        if order_ids
+        else []
+    )
 
     if payment.status == "Paid":
         return orders
 
+    now = utcnow_naive()
     payment.status = "Paid"
     payment.provider_payment_id = payment_id or payment.provider_payment_id
     payment.provider_signature = signature or payment.provider_signature
     payment.verified_via = via
-    payment.paid_at = utcnow_naive()
+    payment.paid_at = now
 
+    active_paid_count = 0
     for order in orders:
-        if order.payment_status != "Paid":
-            order.payment_status = "Paid"
-        if order.status == "Pending":
-            order.delivery_status = "Awaiting Artisan Confirmation"
-        order.updated_at = utcnow_naive()
+        if order.status == "Cancelled":
+            # Never resurrect or mark a cancelled order Paid; flag reconciliation/refund required
+            order.refund_status = "Refund_Pending"
+            if payment.refund_status != "Refunded":
+                payment.refund_status = "Refund_Pending"
+        else:
+            if order.payment_status != "Paid":
+                order.payment_status = "Paid"
+            active_paid_count += 1
+            if order.status == "Pending":
+                order.delivery_status = "Awaiting Artisan Confirmation"
+        order.updated_at = now
 
-    customer = db.query(User).filter(User.id == payment.customer_id).first()
-    if customer and customer.profile:
-        customer.profile.total_orders = (customer.profile.total_orders or 0) + len(orders)
+    if active_paid_count > 0:
+        customer = db.query(User).filter(User.id == payment.customer_id).first()
+        if customer and customer.profile:
+            customer.profile.total_orders = (customer.profile.total_orders or 0) + active_paid_count
 
     return orders
 
 
 def _mark_payment_failed(db: Session, payment: Payment, reason: str) -> List[Order]:
-    order_ids = _parse_order_ids(payment)
-    orders = db.query(Order).filter(Order.id.in_(order_ids)).all() if order_ids else []
+    """Caller must hold row lock on `payment` before calling; locks linked Order rows in ascending ID order."""
+    order_ids = sorted(_parse_order_ids(payment, strict=True))
+    orders = (
+        lock_query(db.query(Order).filter(Order.id.in_(order_ids)).order_by(Order.id.asc()), db).all()
+        if order_ids
+        else []
+    )
 
     if payment.status in ("Paid", "Failed"):
         return orders
@@ -280,7 +297,9 @@ def _mark_payment_failed(db: Session, payment: Payment, reason: str) -> List[Ord
             order.status = "Cancelled"
             order.delivery_status = reason or "Payment cancelled / failed"
             order.updated_at = utcnow_naive()
-            restore_stock_and_update_refund(db, order, reason=reason or "Payment cancelled / failed")
+            restore_stock_and_update_refund(
+                db, order, reason=reason or "Payment cancelled / failed", locked_payments=[payment]
+            )
 
     return orders
 
@@ -692,30 +711,107 @@ def create_checkout_order(
     }
 
 
+def _record_capture_conflict(
+    db: Session,
+    payment: Payment,
+    rzp_payment_id: str,
+    *,
+    event_type: str = "payment.late_capture_conflict",
+) -> bool:
+    """
+    Durably record a distinct conflicting capture ID in PaymentWebhookEvent without
+    overwriting provider_payment_id. Uses a nested savepoint so concurrent duplicate
+    inserts roll back only the savepoint and leave the outer transaction valid.
+    """
+    conflict_key = f"late_cap:{payment.id}:{rzp_payment_id}"[:120]
+    if db.query(PaymentWebhookEvent).filter(PaymentWebhookEvent.event_id == conflict_key).first():
+        return False
+    try:
+        with db.begin_nested():
+            db.add(PaymentWebhookEvent(event_id=conflict_key, event_type=event_type))
+            db.flush()
+        return True
+    except IntegrityError:
+        return False
+
+
+def _record_late_capture(
+    db: Session,
+    payment: Payment,
+    *,
+    rzp_payment_id: str,
+    signature: str,
+    via: str,
+) -> List[Order]:
+    """
+    Record a verified late payment capture after local cancellation/failure without
+    resurrecting cancelled orders, marking them Paid, or initiating automatic refunds.
+    Caller must hold row lock on `payment`.
+    """
+    order_ids = sorted(_parse_order_ids(payment, strict=True))
+    locked_orders = (
+        lock_query(db.query(Order).filter(Order.id.in_(order_ids)).order_by(Order.id.asc()), db).all()
+        if order_ids
+        else []
+    )
+    now = utcnow_naive()
+    if not payment.provider_payment_id:
+        payment.provider_payment_id = rzp_payment_id
+    elif payment.provider_payment_id != rzp_payment_id:
+        _record_capture_conflict(
+            db, payment, rzp_payment_id, event_type="payment.late_capture_conflict"
+        )
+    if not payment.provider_signature:
+        payment.provider_signature = signature
+    if payment.verified_via not in ("webhook_late_capture", "verify_late_capture"):
+        payment.verified_via = via
+    if payment.paid_at is None:
+        payment.paid_at = now
+    if payment.refund_status != "Refunded":
+        payment.refund_status = "Refund_Pending"
+    for o in locked_orders:
+        if o.status == "Cancelled" and o.refund_status != "Refunded":
+            o.refund_status = "Refund_Pending"
+    return locked_orders
+
+
+def _parse_positive_paise_or_400(raw_val, label: str, max_paise: int) -> Optional[int]:
+    if raw_val is None:
+        return None
+    if isinstance(raw_val, bool):
+        raise HTTPException(status_code=400, detail=f"Invalid {label}.")
+    try:
+        val = int(raw_val)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail=f"Invalid {label}.")
+    if val <= 0 or val > int(max_paise):
+        raise HTTPException(status_code=400, detail=f"{label.capitalize()} is invalid or exceeds captured amount.")
+    return val
+
+
 @router.post("/verify")
 def verify_payment(
     payload: PaymentVerifyRequest,
     current_user: User = Depends(require_roles("CUSTOMER")),
     db: Session = Depends(get_db),
 ):
-    payment = db.query(Payment).filter(Payment.checkout_ref == payload.checkout_ref).first()
-    if not payment:
+    # Pre-check unlocked so outbound Razorpay HTTPS verification never holds a FOR UPDATE lock
+    pre_pay = db.query(Payment).filter(Payment.checkout_ref == payload.checkout_ref).first()
+    if not pre_pay:
         raise HTTPException(status_code=404, detail="Payment record not found.")
-
-    if payment.customer_id != current_user.id:
+    if pre_pay.customer_id != current_user.id:
         raise HTTPException(status_code=403, detail="Access forbidden: Not your payment record.")
+    if pre_pay.status == "Paid":
+        orders = db.query(Order).filter(Order.id.in_(_parse_order_ids(pre_pay, strict=True))).all()
+        return {"verified": True, "payment": _serialize_payment(pre_pay), "orders": _serialize_orders(orders)}
+    if pre_pay.status != "Created":
+        raise HTTPException(status_code=400, detail=f"Payment cannot be verified from status '{pre_pay.status}'.")
 
-    if payment.status == "Paid":
-        orders = db.query(Order).filter(Order.id.in_(_parse_order_ids(payment))).all()
-        return {"verified": True, "payment": _serialize_payment(payment), "orders": _serialize_orders(orders)}
-
-    if payment.status != "Created":
-        raise HTTPException(status_code=400, detail=f"Payment cannot be verified from status '{payment.status}'.")
-
-    if payment.provider == "razorpay":
+    rzp_pay = None
+    if pre_pay.provider == "razorpay":
         if not payload.razorpay_payment_id:
             raise HTTPException(status_code=400, detail="Missing Razorpay payment ID.")
-        if payload.razorpay_order_id != payment.provider_order_id:
+        if payload.razorpay_order_id != pre_pay.provider_order_id:
             raise HTTPException(status_code=400, detail="Order ID mismatch during payment verification.")
         if not _verify_razorpay_signature(
             payload.razorpay_order_id,
@@ -723,14 +819,53 @@ def verify_payment(
             payload.razorpay_signature,
         ):
             raise HTTPException(status_code=400, detail="Invalid Razorpay payment signature.")
-        # Server-side verification of amount, currency, order link, and capture status via Razorpay API
+        # Server-side verification via Razorpay API OUTSIDE row locks (up to 15s timeout)
         rzp_pay = _fetch_razorpay_payment(payload.razorpay_payment_id)
-        if rzp_pay.get("order_id") != payment.provider_order_id:
+    elif pre_pay.provider == "razorpay_sandbox":
+        if not settings.is_local_dev or not settings.DEMO_MODE:
+            raise HTTPException(status_code=403, detail="Sandbox payment verification is disabled outside local development.")
+    else:
+        raise HTTPException(status_code=400, detail="Unsupported payment provider for verification.")
+
+    # Acquire canonical row locks ONLY for the fast DB mutation phase: Payment -> Order (id ASC)
+    payment = lock_query(
+        db.query(Payment).filter(Payment.checkout_ref == payload.checkout_ref), db
+    ).first()
+    if not payment:
+        raise HTTPException(status_code=404, detail="Payment record not found.")
+    if payment.customer_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Access forbidden: Not your payment record.")
+    if payment.status == "Paid":
+        orders = db.query(Order).filter(Order.id.in_(_parse_order_ids(payment, strict=True))).all()
+        return {"verified": True, "payment": _serialize_payment(payment), "orders": _serialize_orders(orders)}
+
+    if payment.provider == "razorpay":
+        if rzp_pay is None or rzp_pay.get("order_id") != payment.provider_order_id:
             raise HTTPException(status_code=400, detail="Gateway payment does not belong to this order.")
-        if (rzp_pay.get("currency") or "").upper() != "INR" or int(rzp_pay.get("amount") or -1) != int(payment.amount_paise):
+        if (rzp_pay.get("currency") or "").upper() != "INR" or rzp_pay.get("amount") is None or int(rzp_pay.get("amount")) != int(payment.amount_paise):
             raise HTTPException(status_code=400, detail="Gateway payment amount or currency mismatch.")
         if rzp_pay.get("status") not in ("authorized", "captured"):
             raise HTTPException(status_code=400, detail=f"Payment is not completed on Razorpay (status: {rzp_pay.get('status')}).")
+        if payment.status == "Failed":
+            # Order was cancelled concurrently while fetching Razorpay status — preserve verified capture evidence!
+            orders = _record_late_capture(
+                db,
+                payment,
+                rzp_payment_id=payload.razorpay_payment_id,
+                signature=payload.razorpay_signature,
+                via="verify_late_capture",
+            )
+            db.commit()
+            db.refresh(payment)
+            return {
+                "verified": False,
+                "reconciliation_required": True,
+                "refund_status": payment.refund_status,
+                "payment": _serialize_payment(payment),
+                "orders": _serialize_orders(orders),
+            }
+        if payment.status != "Created":
+            raise HTTPException(status_code=400, detail=f"Payment cannot be verified from status '{payment.status}'.")
         orders = _mark_payment_paid(
             db,
             payment,
@@ -738,13 +873,11 @@ def verify_payment(
             signature=payload.razorpay_signature,
             via="signature+api",
         )
-    elif payment.provider == "razorpay_sandbox":
-        if not settings.is_local_dev or not settings.DEMO_MODE:
-            raise HTTPException(status_code=403, detail="Sandbox payment verification is disabled outside local development.")
+    else:
+        if payment.status != "Created":
+            raise HTTPException(status_code=400, detail=f"Payment cannot be verified from status '{payment.status}'.")
         sandbox_pay_id = payload.razorpay_payment_id or f"pay_sandbox_{secrets.token_hex(6)}"
         orders = _mark_payment_paid(db, payment, payment_id=sandbox_pay_id, signature="sandbox", via="sandbox")
-    else:
-        raise HTTPException(status_code=400, detail="Unsupported payment provider for verification.")
 
     db.commit()
     db.refresh(payment)
@@ -757,7 +890,10 @@ def cancel_payment(
     current_user: User = Depends(require_roles("CUSTOMER")),
     db: Session = Depends(get_db),
 ):
-    payment = db.query(Payment).filter(Payment.checkout_ref == payload.checkout_ref).first()
+    # Lock Payment row first (canonical order: Payment -> Order)
+    payment = lock_query(
+        db.query(Payment).filter(Payment.checkout_ref == payload.checkout_ref), db
+    ).first()
     if not payment:
         raise HTTPException(status_code=404, detail="Payment record not found.")
 
@@ -798,31 +934,142 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
     rzp_order_id = pay_entity.get("order_id", "")
     rzp_payment_id = pay_entity.get("id", "") or refund_entity.get("payment_id", "")
 
+    # Lock Payment row first (canonical order: Payment -> Order)
     payment = None
     if rzp_order_id:
-        payment = db.query(Payment).filter(Payment.provider_order_id == rzp_order_id).first()
+        payment = lock_query(
+            db.query(Payment).filter(Payment.provider_order_id == rzp_order_id), db
+        ).first()
     elif rzp_payment_id:
-        payment = db.query(Payment).filter(Payment.provider_payment_id == rzp_payment_id).first()
+        payment = lock_query(
+            db.query(Payment).filter(Payment.provider_payment_id == rzp_payment_id), db
+        ).first()
 
     if not payment:
         return {"status": "not_found"}
 
+    response_status = "ok"
     if event_type == "payment.captured":
-        if payment.status == "Failed":
-            return {"status": "ignored_cancelled"}
+        if not rzp_payment_id:
+            raise HTTPException(status_code=400, detail="Missing captured payment ID in webhook payload.")
+        if rzp_order_id and payment.provider_order_id and rzp_order_id != payment.provider_order_id:
+            raise HTTPException(status_code=400, detail="Captured payment order ID mismatch.")
         captured_amount = pay_entity.get("amount")
-        captured_currency = (pay_entity.get("currency") or "INR").upper()
-        if captured_currency != "INR" or (captured_amount is not None and int(captured_amount) != int(payment.amount_paise)):
+        captured_currency = (pay_entity.get("currency") or "").upper()
+        if captured_currency != "INR" or captured_amount is None or isinstance(captured_amount, bool):
+            raise HTTPException(status_code=400, detail="Captured payment amount or currency missing/invalid.")
+        try:
+            captured_amount_int = int(captured_amount)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="Captured payment amount is invalid.")
+        if captured_amount_int != int(payment.amount_paise):
             raise HTTPException(status_code=400, detail="Captured payment amount or currency mismatch.")
-        _mark_payment_paid(db, payment, payment_id=rzp_payment_id, signature=received_sig, via="webhook")
+
+        if payment.status == "Failed":
+            _record_late_capture(
+                db,
+                payment,
+                rzp_payment_id=rzp_payment_id,
+                signature=received_sig,
+                via="webhook_late_capture",
+            )
+            response_status = "reconciliation_required"
+        elif payment.status == "Paid" and payment.provider_payment_id and payment.provider_payment_id != rzp_payment_id:
+            # Distinct second capture arriving on an already-Paid payment: preserve original ID,
+            # record durable capture conflict, and flag reconciliation/refund required.
+            _record_capture_conflict(
+                db, payment, rzp_payment_id, event_type="payment.duplicate_capture_conflict"
+            )
+            if payment.refund_status != "Refunded":
+                payment.refund_status = "Refund_Pending"
+            response_status = "reconciliation_required"
+        else:
+            _mark_payment_paid(db, payment, payment_id=rzp_payment_id, signature=received_sig, via="webhook")
     elif event_type == "payment.failed":
         _mark_payment_failed(db, payment, reason="Online payment failed")
-    elif event_type == "refund.processed":
-        # Only mark Refunded after verified provider webhook confirmation
-        payment.refund_status = "Refunded"
-        order_ids = _parse_order_ids(payment)
-        for o in (db.query(Order).filter(Order.id.in_(order_ids)).all() if order_ids else []):
-            o.refund_status = "Refunded"
+    elif event_type in ("refund.processed", "payment.refunded"):
+        # Only process refunds on genuine ONLINE payments that were captured/paid or flagged for late-capture refund
+        if payment.method != "ONLINE":
+            response_status = "ignored_non_online"
+        elif payment.status != "Paid" and payment.refund_status != "Refund_Pending":
+            response_status = "ignored_unpaid"
+        else:
+            # Verify payment identity strictly across refund.entity, payment.entity, and stored Payment row
+            pay_ent_id = (pay_entity.get("id") or "").strip()
+            rf_ent_pid = (refund_entity.get("payment_id") or "").strip()
+            rf_id = (refund_entity.get("id") or "").strip()
+            if pay_ent_id and rf_ent_pid and pay_ent_id != rf_ent_pid:
+                raise HTTPException(status_code=400, detail="Refund payment_id does not match payment entity id.")
+            if rzp_order_id and payment.provider_order_id and rzp_order_id != payment.provider_order_id:
+                raise HTTPException(status_code=400, detail="Refund order ID mismatch.")
+            effective_pid = pay_ent_id or rf_ent_pid
+            if effective_pid and payment.provider_payment_id and effective_pid != payment.provider_payment_id:
+                raise HTTPException(status_code=400, detail="Refund payment_id does not match stored payment record.")
+
+            # Validate currency on BOTH refund.entity and payment.entity whenever present
+            rf_currency = (refund_entity.get("currency") or "").strip().upper()
+            pay_currency = (pay_entity.get("currency") or "").strip().upper()
+            if (rf_currency and rf_currency != "INR") or (pay_currency and pay_currency != "INR"):
+                raise HTTPException(status_code=400, detail="Refund currency mismatch.")
+
+            # Validate provider status establishes a completed refund
+            rf_status = (refund_entity.get("status") or "").strip().lower()
+            pay_status = (pay_entity.get("status") or "").strip().lower()
+            pay_rf_status = (pay_entity.get("refund_status") or "").strip().lower()
+            if event_type == "refund.processed":
+                status_ok = (rf_status == "processed")
+            else:
+                status_ok = (pay_status == "refunded" or pay_rf_status in ("full", "partial") or rf_status == "processed")
+
+            if not status_ok:
+                response_status = "ignored_refund_not_processed"
+            else:
+                # Use event-type-specific dedup keys so refund.processed never suppresses payment.refunded
+                if rf_id:
+                    rf_dedup_key = f"rfnd:{event_type}:{rf_id}"[:120]
+                    if db.query(PaymentWebhookEvent).filter(PaymentWebhookEvent.event_id == rf_dedup_key).first():
+                        return {"status": "duplicate_ignored"}
+                else:
+                    rf_dedup_key = None
+
+                # Distinguish individual refund.entity.amount vs cumulative payment.entity.amount_refunded
+                ind_amount_int = _parse_positive_paise_or_400(
+                    refund_entity.get("amount"), "refund amount", int(payment.amount_paise)
+                )
+                cum_amount_int = _parse_positive_paise_or_400(
+                    pay_entity.get("amount_refunded"), "cumulative refunded amount", int(payment.amount_paise)
+                )
+
+                order_ids = sorted(_parse_order_ids(payment, strict=True))
+                locked_orders = (
+                    lock_query(db.query(Order).filter(Order.id.in_(order_ids)).order_by(Order.id.asc()), db).all()
+                    if order_ids
+                    else []
+                )
+
+                # NEVER infer a full refund merely because there is 1 order or missing amounts.
+                # Prefer cumulative payment.entity.amount_refunded per Razorpay's webhook schema.
+                if cum_amount_int is not None:
+                    is_full_refund = (cum_amount_int == int(payment.amount_paise) and pay_rf_status != "partial")
+                    has_amount_evidence = True
+                elif ind_amount_int is not None:
+                    is_full_refund = (ind_amount_int == int(payment.amount_paise) and pay_rf_status != "partial")
+                    has_amount_evidence = True
+                else:
+                    is_full_refund = False
+                    has_amount_evidence = False
+
+                if is_full_refund:
+                    payment.refund_status = "Refunded"
+                    for o in locked_orders:
+                        o.refund_status = "Refunded"
+                else:
+                    if payment.refund_status != "Refunded":
+                        payment.refund_status = "Refund_Pending"
+                    response_status = "partial_refund_pending" if has_amount_evidence else "refund_pending_unverified"
+
+                if rf_dedup_key:
+                    db.add(PaymentWebhookEvent(event_id=rf_dedup_key, event_type=f"{event_type}.id"))
 
     db.add(PaymentWebhookEvent(event_id=event_id, event_type=event_type))
     try:
@@ -831,7 +1078,7 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
         db.rollback()
         return {"status": "duplicate_ignored"}
 
-    return {"status": "ok"}
+    return {"status": response_status}
 
 
 @router.get("/my")

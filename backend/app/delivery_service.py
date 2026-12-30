@@ -1,10 +1,12 @@
 import datetime
 from typing import List, Optional, Dict, Any
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
 from .database import utcnow_naive
 from .models import User, Order, DeliveryItem, DeliveryPartnerProfile
+from .order_utils import lock_order_with_payments, lock_query
 from .schemas import DeliveryPartnerOut, AvailablePartnersResponse
 
 # Common Kolhapuri & regional service area tokens
@@ -14,7 +16,10 @@ COMMON_SERVICE_AREAS = [
 ]
 
 def ensure_partner_profile(db: Session, user: User) -> DeliveryPartnerProfile:
-    """Ensures a DeliveryPartnerProfile exists for a DELIVERY_MAN user."""
+    """
+    Ensure a DeliveryPartnerProfile exists for a DELIVERY_MAN user without owning the transaction.
+    Uses flush() only so callers retain row locks and control commit/rollback atomically.
+    """
     profile = db.query(DeliveryPartnerProfile).filter(DeliveryPartnerProfile.user_id == user.id).first()
     if not profile:
         profile = DeliveryPartnerProfile(
@@ -28,8 +33,7 @@ def ensure_partner_profile(db: Session, user: User) -> DeliveryPartnerProfile:
             last_active_at=utcnow_naive()
         )
         db.add(profile)
-        db.commit()
-        db.refresh(profile)
+        db.flush()
     return profile
 
 def get_initials(name: str) -> str:
@@ -206,75 +210,102 @@ def assign_order_delivery_service(
     3. The exact same order is preserved (never creates a duplicate order).
     4. Executes cleanly in a database transaction.
     """
-    order = db.query(Order).filter(Order.id == order_id).first()
-    if not order:
-        raise HTTPException(status_code=404, detail=f"Order #{order_id} not found")
+    # Canonical lock order: Payment -> Order -> DeliveryItem (single atomic transaction)
+    try:
+        order, _ = lock_order_with_payments(db, order_id)
 
-    # Workflow validation: Order must be ready for dispatch or in reassignment state
-    allowed_statuses = ["Ready for Dispatch", "Assigned to Delivery"]
-    if order.status not in allowed_statuses:
+        # Workflow validation: Order must be ready for dispatch or in reassignment state
+        allowed_statuses = ["Ready for Dispatch", "Assigned to Delivery"]
+        if order.status not in allowed_statuses:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Order #{order.order_number} cannot be dispatched. Status must be 'Ready for Dispatch' (Current status: '{order.status}')."
+            )
+        if order.payment_status in ("Pending", "Failed"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Order #{order.order_number} cannot be assigned while payment status is '{order.payment_status}'."
+            )
+
+        partner = db.query(User).filter(User.id == partner_id, User.role == "DELIVERY_MAN").first()
+        if not partner:
+            raise HTTPException(status_code=404, detail=f"Delivery partner #{partner_id} not found")
+
+        # Backend availability & capacity validation (helper uses flush() only; locks remain held)
+        availability = calculate_partner_availability(db, partner, target_order=order)
+        if not availability["is_eligible"]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Partner '{partner.name}' is ineligible: {availability['ineligibility_reason']}"
+            )
+
+        # Find or initialize the single linked DeliveryItem for this exact order
+        existing_deliv = lock_query(
+            db.query(DeliveryItem).filter(DeliveryItem.order_id == order.id), db
+        ).first()
+        if existing_deliv:
+            if existing_deliv.status == "Delivered":
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Cannot reassign an order whose delivery is already completed."
+                )
+            existing_deliv.delivery_man_id = partner.id
+            existing_deliv.status = "Assigned"
+            existing_deliv.assigned_at = utcnow_naive()
+            existing_deliv.accepted_at = None
+            existing_deliv.picked_up_at = None
+            existing_deliv.delivered_at = None
+            existing_deliv.notes = notes or existing_deliv.notes or "Handcrafted Kolhapuri Packaging"
+            existing_deliv.rejection_reason = None
+            d_code = existing_deliv.delivery_code
+        else:
+            # Generate next delivery code #DEL-xxx
+            all_delivs = db.query(DeliveryItem).all()
+            max_num = 200
+            for d in all_delivs:
+                if d.delivery_code and d.delivery_code.startswith("DEL-"):
+                    try:
+                        num = int(d.delivery_code.replace("DEL-", ""))
+                        if num > max_num:
+                            max_num = num
+                    except ValueError:
+                        pass
+            d_code = f"DEL-{max_num + 1}"
+            new_deliv = DeliveryItem(
+                delivery_code=d_code,
+                order_id=order.id,
+                delivery_man_id=partner.id,
+                customer_name=order.customer_name,
+                customer_phone=order.customer_phone,
+                delivery_address=order.delivery_address,
+                status="Assigned",
+                notes=notes or "Standard Handcrafted Packaging",
+                assigned_at=utcnow_naive()
+            )
+            db.add(new_deliv)
+
+        # Synchronize order statuses
+        order.status = "Assigned to Delivery"
+        order.delivery_status = f"Assigned to {partner.name}"
+        order.updated_at = utcnow_naive()
+
+        # Update partner profile timestamp
+        if partner.delivery_profile:
+            partner.delivery_profile.last_active_at = utcnow_naive()
+
+        db.commit()
+    except IntegrityError:
+        db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Order #{order.order_number} cannot be dispatched. Status must be 'Ready for Dispatch' (Current status: '{order.status}')."
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Delivery assignment conflicted with another concurrent request. Please retry."
         )
-
-    partner = db.query(User).filter(User.id == partner_id, User.role == "DELIVERY_MAN").first()
-    if not partner:
-        raise HTTPException(status_code=404, detail=f"Delivery partner #{partner_id} not found")
-
-    # Backend availability & capacity validation
-    availability = calculate_partner_availability(db, partner, target_order=order)
-    if not availability["is_eligible"]:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Partner '{partner.name}' is ineligible: {availability['ineligibility_reason']}"
-        )
-
-    # Find or initialize the single linked DeliveryItem for this exact order
-    existing_deliv = db.query(DeliveryItem).filter(DeliveryItem.order_id == order.id).first()
-    if existing_deliv:
-        existing_deliv.delivery_man_id = partner.id
-        existing_deliv.status = "Assigned"
-        existing_deliv.assigned_at = utcnow_naive()
-        existing_deliv.notes = notes or existing_deliv.notes or "Handcrafted Kolhapuri Packaging"
-        existing_deliv.rejection_reason = None
-        d_code = existing_deliv.delivery_code
-    else:
-        # Generate next delivery code #DEL-xxx
-        all_delivs = db.query(DeliveryItem).all()
-        max_num = 200
-        for d in all_delivs:
-            if d.delivery_code and d.delivery_code.startswith("DEL-"):
-                try:
-                    num = int(d.delivery_code.replace("DEL-", ""))
-                    if num > max_num:
-                        max_num = num
-                except ValueError:
-                    pass
-        d_code = f"DEL-{max_num + 1}"
-        new_deliv = DeliveryItem(
-            delivery_code=d_code,
-            order_id=order.id,
-            delivery_man_id=partner.id,
-            customer_name=order.customer_name,
-            customer_phone=order.customer_phone,
-            delivery_address=order.delivery_address,
-            status="Assigned",
-            notes=notes or "Standard Handcrafted Packaging",
-            assigned_at=utcnow_naive()
-        )
-        db.add(new_deliv)
-
-    # Synchronize order statuses
-    order.status = "Assigned to Delivery"
-    order.delivery_status = f"Assigned to {partner.name}"
-    order.updated_at = utcnow_naive()
-
-    # Update partner profile timestamp
-    if partner.delivery_profile:
-        partner.delivery_profile.last_active_at = utcnow_naive()
-
-    db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(order)
 
     return {
@@ -305,31 +336,52 @@ def reject_delivery_service(
     Reverts order to 'Ready for Dispatch' without modifying or duplicating the customer order.
     """
     if by_order_id:
-        delivery = db.query(DeliveryItem).filter(DeliveryItem.order_id == order_id_or_deliv_id).first()
+        meta = db.query(DeliveryItem.id, DeliveryItem.order_id).filter(DeliveryItem.order_id == order_id_or_deliv_id).first()
     else:
-        delivery = db.query(DeliveryItem).filter(DeliveryItem.id == order_id_or_deliv_id).first()
+        meta = db.query(DeliveryItem.id, DeliveryItem.order_id).filter(DeliveryItem.id == order_id_or_deliv_id).first()
 
+    if not meta:
+        raise HTTPException(status_code=404, detail="Delivery record not found")
+
+    deliv_id, linked_order_id = int(meta[0]), int(meta[1])
+    # Canonical lock order: Payment -> Order -> DeliveryItem
+    order, _ = lock_order_with_payments(db, linked_order_id)
+    delivery = lock_query(db.query(DeliveryItem).filter(DeliveryItem.id == deliv_id), db).first()
     if not delivery:
         raise HTTPException(status_code=404, detail="Delivery record not found")
 
     if delivery.delivery_man_id != partner_user.id:
         raise HTTPException(status_code=403, detail="Access forbidden: This delivery is not assigned to you")
 
+    if order.status in ("Cancelled", "Delivered"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Delivery cannot be rejected because order is in terminal status '{order.status}'.",
+        )
+    if delivery.status == "Delivered":
+        raise HTTPException(status_code=400, detail="Delivered assignment cannot be rejected.")
+    if delivery.status == "Rejected":
+        raise HTTPException(status_code=400, detail="Delivery assignment has already been rejected.")
+    if delivery.status in ("Picked Up", "Out for Delivery"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Delivery cannot be rejected after status '{delivery.status}'. Contact the workshop.",
+        )
+
     delivery.status = "Rejected"
     delivery.rejection_reason = reason or "Partner unable to fulfill at this time"
-    
+
     # Preserve customer order intact and revert to Ready for Dispatch
-    if delivery.order:
-        delivery.order.status = "Ready for Dispatch"
-        delivery.order.delivery_status = f"Reassignment Needed (Declined by {partner_user.name})"
-        delivery.order.updated_at = utcnow_naive()
+    order.status = "Ready for Dispatch"
+    order.delivery_status = f"Reassignment Needed (Declined by {partner_user.name})"
+    order.updated_at = utcnow_naive()
 
     db.commit()
 
     return {
         "success": True,
-        "message": f"Delivery #{delivery.delivery_code} declined. Order #{delivery.order.order_number if delivery.order else ''} returned to dispatch queue for reassignment.",
-        "order_number": delivery.order.order_number if delivery.order else "",
+        "message": f"Delivery #{delivery.delivery_code} declined. Order #{order.order_number} returned to dispatch queue for reassignment.",
+        "order_number": order.order_number,
         "delivery_status": delivery.status,
         "rejection_reason": delivery.rejection_reason
     }

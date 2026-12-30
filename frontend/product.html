@@ -11,7 +11,11 @@
     <meta property="og:type" content="product">
     <title>Sanand Kolhapuri Footwear — Handcrafted Kolhapuri Chappal</title>
     <link rel="icon" type="image/svg+xml" href="assets/logo-sanand-icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="storefront-chrome.css">
     <style>
         .product-wrap {
             max-width: 1200px;
@@ -47,6 +51,10 @@
             border-radius: var(--radius-lg);
             box-shadow: var(--shadow-sm);
             padding: 34px;
+        }
+
+        .pdp-grid > * {
+            min-width: 0;
         }
 
         .pdp-img-frame {
@@ -116,9 +124,10 @@
         }
 
         .pdp-price {
-            font-family: var(--font-display);
-            font-size: 38px;
-            font-weight: 700;
+            font-family: var(--font-sans);
+            font-size: 30px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
             color: var(--leather-dark);
             line-height: 1;
         }
@@ -415,14 +424,14 @@
         }
 
         .pdp-orig-swatch-btn {
-            height: 28px;
-            padding: 0 10px;
+            height: 36px;
+            padding: 0 12px;
             border-radius: 999px;
             border: 1px solid var(--border-strong);
             background: var(--surface);
             color: var(--espresso);
             font-family: var(--font-sans);
-            font-size: 11px;
+            font-size: 11.5px;
             font-weight: 600;
             cursor: pointer;
             transition: all var(--t-fast);
@@ -531,8 +540,8 @@
         }
 
         .pdp-swatch-btn {
-            width: 28px;
-            height: 28px;
+            width: 34px;
+            height: 34px;
             border-radius: 50%;
             border: 2px solid rgba(48, 35, 29, 0.22);
             padding: 0;
@@ -555,15 +564,15 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            font-size: 11px;
+            font-size: 11.5px;
             font-weight: 600;
             color: var(--text-secondary);
             background: #FFFFFF;
             border: 1px solid var(--border-strong);
             border-radius: 999px;
-            padding: 2px 8px 2px 3px;
+            padding: 2px 10px 2px 4px;
             cursor: pointer;
-            height: 28px;
+            height: 36px;
         }
 
         .pdp-color-picker-wrap input[type="color"] {
@@ -640,8 +649,16 @@
                 width: 100%;
             }
             .pdp-swatch-btn {
-                width: 34px;
-                height: 34px;
+                width: 40px;
+                height: 40px;
+            }
+            .pdp-orig-swatch-btn,
+            .pdp-color-picker-wrap {
+                height: 40px;
+            }
+            .qty-stepper button {
+                width: 44px;
+                height: 44px;
             }
             .size-steps-strip {
                 grid-template-columns: repeat(2, 1fr);
@@ -714,22 +731,44 @@
     </style>
 </head>
 
-<body>
-    <header>
-        <div class="brand-wrapper">
-            <a href="index.html" style="display:flex; align-items:center; text-decoration:none;">
-                <img src="assets/logo-sanand.svg" alt="Sanand Kolhapuri Footwear" style="height: 46px; width: auto; display: block;">
+<body class="sf-subpage">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <header class="sf-nav">
+        <div class="sf-nav-inner">
+            <a href="index.html" class="sf-brand" aria-label="Sanand Kolhapuri Footwear Home">
+                <img src="assets/wordmark-sanand.svg" alt="Sanand Kolhapuri Footwear">
             </a>
-        </div>
-        <div style="display:flex; align-items:center; gap:10px;">
-            <a href="index.html#wall" class="btn-logout" style="text-decoration:none;">Shop</a>
-            <a href="dashboard-customer.html" class="btn btn-primary" style="padding:7px 16px; font-size:12.5px;">Cart (<span id="pdpCartCount">0</span>)</a>
+            <nav class="sf-nav-links" aria-label="Primary navigation">
+                <a href="index.html#collection">Collection</a>
+                <a href="index.html#craft">Our Craft</a>
+                <a href="policies.html#care">Care Guide</a>
+                <a href="policies.html#contact">Contact</a>
+            </nav>
+            <div class="sf-nav-actions">
+                <a href="login.html" id="pdpAccountLink" class="sf-account-link">Sign In</a>
+                <a href="dashboard-customer.html" class="sf-btn sf-btn-primary"><span>Cart (<span id="pdpCartCount">0</span>)</span></a>
+                <button type="button" class="sf-menu-toggle" id="pdpMenuToggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="pdpMobileNav" onclick="togglePdpNav()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
         </div>
     </header>
+    <nav class="sf-mobile-drawer" id="pdpMobileNav" aria-label="Mobile navigation">
+        <a href="index.html#collection" onclick="closePdpNav()">Collection</a>
+        <a href="index.html#craft" onclick="closePdpNav()">Our Craft</a>
+        <a href="policies.html#shipping" onclick="closePdpNav()">Shipping &amp; Returns</a>
+        <a href="policies.html#care" onclick="closePdpNav()">Care Guide</a>
+        <a href="policies.html#contact" onclick="closePdpNav()">Contact Workshop</a>
+        <a href="login.html" id="pdpAccountMobileLink" onclick="closePdpNav()">Account / Sign In</a>
+    </nav>
 
-    <main class="product-wrap">
+    <main id="main-content" class="product-wrap">
         <div class="breadcrumb">
-            <a href="index.html">Home</a> &nbsp;/&nbsp; <a href="index.html#wall">Collection</a> &nbsp;/&nbsp; <span id="crumbName">Loading...</span>
+            <a href="index.html">Home</a> &nbsp;/&nbsp; <a href="index.html#collection">Collection</a> &nbsp;/&nbsp; <span id="crumbName">Loading...</span>
         </div>
 
         <div id="pdpAlert" class="alert-box" role="alert" aria-live="polite" style="display:none;"></div>
@@ -750,8 +789,8 @@
                 <small>Softens &amp; molds with wear</small>
             </div>
             <div class="trust-item">
-                <strong>Razorpay &amp; COD</strong>
-                <small>UPI, cards, netbanking or doorstep cash</small>
+                <strong id="pdpTrustPayTitle">Direct Checkout</strong>
+                <small id="pdpTrustPayDesc">Checking available payment options</small>
             </div>
             <div class="trust-item">
                 <strong>Live Order Tracking</strong>
@@ -770,7 +809,7 @@
         <section>
             <div class="section-head" style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border-color);">
                 <h2 style="font-size:30px;">More From the Workshop</h2>
-                <a href="index.html#wall" style="font-size:13px; font-weight:600; text-decoration:none;">View All &rarr;</a>
+                <a href="index.html#collection" style="font-size:13px; font-weight:600; text-decoration:none;">View All &rarr;</a>
             </div>
             <div class="customer-catalog-grid" id="relatedGrid"></div>
         </section>
@@ -819,18 +858,43 @@
         </div>
     </div>
 
-    <footer class="site-footer">
-        <div class="site-footer-inner">
-            <div>
-                <strong style="font-family:var(--font-display); font-size:20px; color:var(--ivory);">Sanand Kolhapuri Footwear</strong>
-                <div style="font-size:12px; color:#D8CBB7;">Handcrafted Kolhapuri Chappals &middot; Kolhapur, Maharashtra</div>
+    <footer class="sf-footer">
+        <div class="sf-footer-inner">
+            <div class="sf-footer-grid">
+                <div class="sf-footer-brand">
+                    <img src="assets/wordmark-sanand-light.svg" alt="Sanand Kolhapuri Footwear">
+                    <p>Handcrafted vegetable-tanned Kolhapuri footwear made directly in Bhanudas's workshop in Kolhapur, Maharashtra.</p>
+                </div>
+                <div class="sf-footer-col">
+                    <h4>Shop</h4>
+                    <a href="index.html#collection">All Pairs</a>
+                    <a href="index.html#craft">Our Craft</a>
+                    <a href="dashboard-customer.html">Cart &amp; My Orders</a>
+                    <a href="login.html?tab=register">Create Account</a>
+                </div>
+                <div class="sf-footer-col">
+                    <h4>Policies</h4>
+                    <a href="policies.html#shipping">Shipping &amp; Timelines</a>
+                    <a href="policies.html#refunds">Returns &amp; Exchanges</a>
+                    <a href="policies.html#care">Footwear Care</a>
+                    <a href="policies.html#privacy">Privacy Policy</a>
+                    <a href="policies.html#terms">Terms &amp; Conditions</a>
+                </div>
+                <div class="sf-footer-col">
+                    <h4>Workshop Contact</h4>
+                    <span class="sf-footer-text" id="pdpFootAddr">Kolhapur, Maharashtra, India</span>
+                    <a id="pdpFootEmailLink" href="mailto:hello@sanandkolhapuri.in"><span id="pdpFootEmail">hello@sanandkolhapuri.in</span></a>
+                    <a id="pdpFootPhoneLink" href="tel:+919822011223"><span id="pdpFootPhone">+91 98220 11223</span></a>
+                    <span class="sf-footer-text">Mon–Sat, 10:00 AM – 7:00 PM IST</span>
+                </div>
             </div>
-            <div>
-                <a href="policies.html#shipping">Shipping</a>
-                <a href="policies.html#refunds">Returns &amp; Refunds</a>
-                <a href="policies.html#privacy">Privacy</a>
-                <a href="policies.html#terms">Terms</a>
-                <a href="policies.html#contact">Contact</a>
+            <div class="sf-footer-bottom">
+                <span>&copy; 2026 Sanand Kolhapuri Footwear &middot; Kolhapur, Maharashtra</span>
+                <div class="sf-staff-links" aria-label="Staff portals">
+                    <span>Staff</span>
+                    <a href="login.html?role=OWNER">Owner Portal</a>
+                    <a href="login.html?role=DELIVERY_MAN">Delivery Portal</a>
+                </div>
             </div>
         </div>
     </footer>
@@ -1154,14 +1218,14 @@
                 } else if (modified && studioMaskReady) {
                     caption.textContent = "Real studio photo recolored live — leather grain, lighting, and linen background preserved.";
                 } else {
-                    caption.textContent = "Select any Sole, Patta, or Stitch color on the right to preview directly on the real studio photo.";
+                    caption.textContent = "Select any Sole, Patta, or Stitch color in Customize Colors to preview directly on the real studio photo.";
                 }
             }
 
             const summary = document.getElementById("pdpCustomSummary");
             if (summary) {
                 summary.innerHTML = modified
-                    ? `<strong>Sent to Bhanudas's workshop:</strong> ${escapeHtml(formatCustomSpec())}`
+                    ? `<strong>Sent to Bhanudas's workshop:</strong> ${escapeHtml(formatCustomSpec())}<br><span style="color:var(--text-muted);">Selected custom colors override the default finish described above.</span>`
                     : `Original studio finish selected. Click any Sole, Patta, or Stitch swatch to recolor this photo live.`;
             }
 
@@ -1186,17 +1250,113 @@
             if (el && window.CartStore) el.textContent = String(CartStore.count());
         }
 
+        let pdpPublicConfig = null;
+
+        function positionPdpDrawer() {
+            const nav = document.getElementById("pdpMobileNav");
+            const header = document.querySelector("header.sf-nav");
+            if (!nav || !header) return;
+            const bottom = Math.max(0, Math.round(header.getBoundingClientRect().bottom));
+            nav.style.top = `${bottom}px`;
+            nav.style.maxHeight = `calc(100dvh - ${bottom}px)`;
+        }
+
+        function togglePdpNav() {
+            const nav = document.getElementById("pdpMobileNav");
+            const btn = document.getElementById("pdpMenuToggle");
+            if (!nav || !btn) return;
+            const willOpen = !nav.classList.contains("open");
+            if (willOpen) positionPdpDrawer();
+            const open = nav.classList.toggle("open", willOpen);
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+        function closePdpNav() {
+            const nav = document.getElementById("pdpMobileNav");
+            const btn = document.getElementById("pdpMenuToggle");
+            if (nav) nav.classList.remove("open");
+            if (btn) btn.setAttribute("aria-expanded", "false");
+        }
+        window.addEventListener("scroll", () => {
+            const nav = document.getElementById("pdpMobileNav");
+            if (nav && nav.classList.contains("open")) positionPdpDrawer();
+        }, { passive: true });
+        window.addEventListener("resize", () => {
+            if (window.innerWidth > 860) closePdpNav();
+            else {
+                const nav = document.getElementById("pdpMobileNav");
+                if (nav && nav.classList.contains("open")) positionPdpDrawer();
+            }
+        });
+
+        function getPdpPaymentSummary(cfg) {
+            if (!cfg) return { title: "Direct Checkout", desc: "Payment options shown at checkout", detail: "Available payment options are confirmed at checkout. View our <a href=\"policies.html#refunds\">Shipping &amp; Exchange Policy</a>." };
+            if (cfg.payment_mode === "razorpay" && cfg.cod_enabled) {
+                return { title: "Razorpay & COD", desc: "UPI, cards, netbanking, or doorstep cash", detail: "Pay online via <strong>Razorpay (UPI, Cards, Netbanking)</strong> or choose <strong>Cash on Delivery</strong>. View our <a href=\"policies.html#refunds\">Shipping &amp; Exchange Policy</a>." };
+            }
+            if (cfg.payment_mode === "razorpay") {
+                return { title: "Online via Razorpay", desc: "UPI, cards, and netbanking", detail: "Pay online via <strong>Razorpay (UPI, Cards, Netbanking)</strong>. View our <a href=\"policies.html#refunds\">Shipping &amp; Exchange Policy</a>." };
+            }
+            if (cfg.payment_mode === "sandbox" && cfg.cod_enabled) {
+                return { title: "COD & Sandbox Mode", desc: "Cash on delivery; online in test mode", detail: "<strong>Cash on Delivery</strong> is available. Online payment is currently in <strong>Sandbox Test Mode</strong> (no real money charged). View our <a href=\"policies.html#refunds\">Shipping &amp; Exchange Policy</a>." };
+            }
+            if (cfg.cod_enabled) {
+                return { title: "Cash on Delivery", desc: "Pay at your doorstep upon delivery", detail: "<strong>Cash on Delivery (COD)</strong> is currently active — online payments are not enabled on this storefront yet. View our <a href=\"policies.html#refunds\">Shipping &amp; Exchange Policy</a>." };
+            }
+            return { title: "Direct Checkout", desc: "Contact the workshop for payment options", detail: "Please contact the workshop for current payment availability. View our <a href=\"policies.html#refunds\">Shipping &amp; Exchange Policy</a>." };
+        }
+
+        function getPdpShippingLine(cfg) {
+            if (!cfg) return "Inclusive of taxes";
+            const fee = Number(cfg.shipping_fee || 0);
+            const freeAbove = Number(cfg.free_shipping_threshold || 0);
+            if (fee > 0 && freeAbove > 0) return `Inclusive of taxes · Shipping ₹${fee.toLocaleString("en-IN")} (free above ₹${freeAbove.toLocaleString("en-IN")})`;
+            if (fee > 0) return `Inclusive of taxes · Shipping ₹${fee.toLocaleString("en-IN")}`;
+            return "Inclusive of taxes · Free standard shipping";
+        }
+
+        function applyPdpConfig(cfg) {
+            pdpPublicConfig = cfg;
+            const pay = getPdpPaymentSummary(cfg);
+            const tTitle = document.getElementById("pdpTrustPayTitle");
+            const tDesc = document.getElementById("pdpTrustPayDesc");
+            const payDet = document.getElementById("pdpPayDetails");
+            const shipLine = document.getElementById("pdpShippingMeta");
+            if (tTitle) tTitle.textContent = pay.title;
+            if (tDesc) tDesc.textContent = pay.desc;
+            if (payDet) payDet.innerHTML = pay.detail;
+            if (shipLine) shipLine.textContent = getPdpShippingLine(cfg);
+            if (cfg.workshop_address) document.getElementById("pdpFootAddr").textContent = cfg.workshop_address;
+            if (cfg.contact_email) {
+                document.getElementById("pdpFootEmail").textContent = cfg.contact_email;
+                document.getElementById("pdpFootEmailLink").href = `mailto:${cfg.contact_email}`;
+            }
+            if (cfg.contact_phone) {
+                document.getElementById("pdpFootPhone").textContent = cfg.contact_phone;
+                document.getElementById("pdpFootPhoneLink").href = `tel:${cfg.contact_phone.replace(/\s+/g, "")}`;
+            }
+        }
+
         document.addEventListener("DOMContentLoaded", async () => {
             updatePdpCartCount();
+            if (Auth.isAuthenticated()) {
+                const role = Auth.getRole();
+                const dest = role === "OWNER" ? "dashboard-owner.html" : (role === "DELIVERY_MAN" ? "dashboard-delivery.html" : "dashboard-customer.html");
+                const lbl = role === "CUSTOMER" ? "My Account" : "Dashboard";
+                const a1 = document.getElementById("pdpAccountLink");
+                const a2 = document.getElementById("pdpAccountMobileLink");
+                if (a1) { a1.href = dest; a1.textContent = lbl; }
+                if (a2) { a2.href = dest; a2.textContent = lbl; }
+            }
             const params = new URLSearchParams(window.location.search);
             const productId = params.get("id");
             if (!productId) {
-                window.location.href = "index.html#wall";
+                window.location.href = "index.html#collection";
                 return;
             }
             document.addEventListener("keydown", (e) => {
-                if (e.key === "Escape") closeSizeChart();
+                if (e.key === "Escape") { closeSizeChart(); closePdpNav(); }
             });
+            API.getPublicConfig().then(applyPdpConfig).catch(() => {});
             await loadProductPage(productId);
         });
 
@@ -1232,7 +1392,7 @@
                     <div style="grid-column: 1 / -1; text-align:center; padding:50px;">
                         <h2>Product Unavailable</h2>
                         <p style="color:var(--text-muted);">${escapeHtml(err.message || "Could not load this pair.")}</p>
-                        <a href="index.html#wall" class="btn btn-primary">Browse Collection</a>
+                        <a href="index.html#collection" class="btn btn-primary">Browse Collection</a>
                     </div>
                 `;
             }
@@ -1276,12 +1436,12 @@
                         ${hasMrp ? `<span class="pdp-mrp">₹${Number(p.mrp).toLocaleString("en-IN")}</span><span class="pdp-discount">${discountPct}% off</span>` : ""}
                     </div>
                     <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">
-                        Inclusive of taxes &middot; Free local Kolhapur delivery &middot;
+                        <span id="pdpShippingMeta">${escapeHtml(getPdpShippingLine(pdpPublicConfig))}</span> &middot;
                         ${p.stock > 0 ? `<strong style="color:var(--status-comp-text);">${p.stock} pairs in stock</strong>` : `<strong style="color:var(--status-canc-text);">Out of stock</strong>`}
                     </div>
 
                     <p style="font-size:14px; color:var(--text-secondary); line-height:1.65; margin:0;">
-                        ${escapeHtml(p.description || "Authentic Kolhapuri chappal handcrafted in Kolhapur using traditional vegetable-tanned leather techniques.")}
+                        ${escapeHtml(p.description || "Authentic Kolhapuri chappal handcrafted in Kolhapur using traditional vegetable-tanned leather techniques.")}${(p.name || "").toLowerCase().includes("open toe") ? ` <span style="color:var(--text-muted);">Contemporary braided cross-strap silhouette.</span>` : ""}
                     </p>
 
                     <div class="pdp-size-header">
@@ -1331,7 +1491,7 @@
                     </div>
 
                     <div class="pdp-delivery-box">
-                        <span style="font-size:12px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--text-secondary);">Check Delivery Availability</span>
+                        <label for="deliveryAreaInput" style="display:block; font-size:12px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--text-secondary);">Check Delivery Availability</label>
                         <div class="pdp-delivery-row">
                             <input type="text" id="deliveryAreaInput" placeholder="City or neighborhood (e.g. Kolhapur, Pune)">
                             <button type="button" class="btn btn-primary" onclick="checkDeliveryArea()">Check</button>
@@ -1359,7 +1519,7 @@
                         </details>
                         <details>
                             <summary>Payments, Shipping &amp; Exchanges</summary>
-                            <p>Pay via <strong>Razorpay (UPI, Cards, Netbanking)</strong> or <strong>Cash on Delivery</strong>. Please check your UK size before ordering. View our full <a href="policies.html#refunds">Shipping &amp; Exchange Policy</a>.</p>
+                            <p id="pdpPayDetails">${getPdpPaymentSummary(pdpPublicConfig).detail}</p>
                         </details>
                     </div>
                 </div>
@@ -1373,9 +1533,9 @@
                 <article class="chappal-card">
                     <a href="product.html?id=${p.id}" class="chappal-img-box" style="display:block;">
                         <img src="${p.image_url || 'assets/classic-kolhapuri.jpg'}" alt="${escapeHtml(p.name)}" loading="lazy">
-                        <span class="chappal-badge-overlay">${escapeHtml(p.category)}</span>
                     </a>
                     <div class="chappal-body">
+                        <div style="font-size:11px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--brass-deep); margin-bottom:4px;">${escapeHtml(p.category)}</div>
                         <h3 class="chappal-title">${escapeHtml(p.name)}</h3>
                         <div class="chappal-material">${escapeHtml(p.material)}</div>
                         <div class="chappal-meta">

@@ -1,4 +1,5 @@
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+import math
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from typing import Optional, List
 from datetime import datetime
 
@@ -48,33 +49,59 @@ class CustomerProfileUpdate(BaseModel):
 
 # --- Product Schemas ---
 class ProductBase(BaseModel):
-    name: str
-    design: Optional[str] = "Classic Kolhapuri"
-    category: Optional[str] = "Men Traditional"
-    material: Optional[str] = "Buff Leather"
-    available_sizes: Optional[str] = "6,7,8,9,10,11"
-    price: float
-    mrp: Optional[float] = None
-    stock: int
-    image_url: Optional[str] = ""
+    name: str = Field(..., min_length=2, max_length=150)
+    design: Optional[str] = Field("Classic Kolhapuri", max_length=100)
+    category: Optional[str] = Field("Men Traditional", max_length=100)
+    material: Optional[str] = Field("Buff Leather", max_length=100)
+    available_sizes: Optional[str] = Field("6,7,8,9,10,11", max_length=100)
+    price: float = Field(..., gt=0, le=1_000_000)
+    mrp: Optional[float] = Field(None, gt=0, le=1_000_000)
+    stock: int = Field(..., ge=0, le=100_000)
+    image_url: Optional[str] = Field("", max_length=255)
     description: Optional[str] = ""
     is_active: Optional[bool] = True
+
+    @field_validator("price", "mrp")
+    @classmethod
+    def _validate_finite_amount(cls, v):
+        if v is not None and not math.isfinite(v):
+            raise ValueError("Amount must be a finite number.")
+        return v
+
+    @model_validator(mode="after")
+    def _validate_mrp_gte_price(self):
+        if self.mrp is not None and self.price is not None and self.mrp < self.price:
+            raise ValueError("MRP must be greater than or equal to selling price.")
+        return self
 
 class ProductCreate(ProductBase):
     pass
 
 class ProductUpdate(BaseModel):
-    name: Optional[str] = None
-    design: Optional[str] = None
-    category: Optional[str] = None
-    material: Optional[str] = None
-    available_sizes: Optional[str] = None
-    price: Optional[float] = None
-    mrp: Optional[float] = None
-    stock: Optional[int] = None
-    image_url: Optional[str] = None
+    name: Optional[str] = Field(None, min_length=2, max_length=150)
+    design: Optional[str] = Field(None, max_length=100)
+    category: Optional[str] = Field(None, max_length=100)
+    material: Optional[str] = Field(None, max_length=100)
+    available_sizes: Optional[str] = Field(None, max_length=100)
+    price: Optional[float] = Field(None, gt=0, le=1_000_000)
+    mrp: Optional[float] = Field(None, gt=0, le=1_000_000)
+    stock: Optional[int] = Field(None, ge=0, le=100_000)
+    image_url: Optional[str] = Field(None, max_length=255)
     description: Optional[str] = None
     is_active: Optional[bool] = None
+
+    @field_validator("price", "mrp")
+    @classmethod
+    def _validate_finite_amount(cls, v):
+        if v is not None and not math.isfinite(v):
+            raise ValueError("Amount must be a finite number.")
+        return v
+
+    @model_validator(mode="after")
+    def _validate_mrp_gte_price(self):
+        if self.mrp is not None and self.price is not None and self.mrp < self.price:
+            raise ValueError("MRP must be greater than or equal to selling price.")
+        return self
 
 class ProductOut(ProductBase):
     id: int
@@ -84,23 +111,37 @@ class ProductOut(ProductBase):
 
 # --- Inventory Schemas ---
 class InventoryBase(BaseModel):
-    name: str
-    category: Optional[str] = "Raw Material"
-    quantity: float
-    unit: Optional[str] = "sq. ft"
-    min_stock: float
-    supplier: Optional[str] = "Kolhapur Leather Market"
+    name: str = Field(..., min_length=2, max_length=100)
+    category: Optional[str] = Field("Raw Material", max_length=100)
+    quantity: float = Field(..., ge=0, le=1_000_000)
+    unit: Optional[str] = Field("sq. ft", max_length=20)
+    min_stock: float = Field(..., ge=0, le=1_000_000)
+    supplier: Optional[str] = Field("Kolhapur Leather Market", max_length=150)
+
+    @field_validator("quantity", "min_stock")
+    @classmethod
+    def _validate_finite_amount(cls, v):
+        if v is not None and not math.isfinite(v):
+            raise ValueError("Inventory quantity must be a finite number.")
+        return v
 
 class InventoryCreate(InventoryBase):
     pass
 
 class InventoryUpdate(BaseModel):
-    name: Optional[str] = None
-    category: Optional[str] = None
-    quantity: Optional[float] = None
-    unit: Optional[str] = None
-    min_stock: Optional[float] = None
-    supplier: Optional[str] = None
+    name: Optional[str] = Field(None, min_length=2, max_length=100)
+    category: Optional[str] = Field(None, max_length=100)
+    quantity: Optional[float] = Field(None, ge=0, le=1_000_000)
+    unit: Optional[str] = Field(None, max_length=20)
+    min_stock: Optional[float] = Field(None, ge=0, le=1_000_000)
+    supplier: Optional[str] = Field(None, max_length=150)
+
+    @field_validator("quantity", "min_stock")
+    @classmethod
+    def _validate_finite_amount(cls, v):
+        if v is not None and not math.isfinite(v):
+            raise ValueError("Inventory quantity must be a finite number.")
+        return v
 
 class InventoryOut(InventoryBase):
     id: int
@@ -129,6 +170,8 @@ class OrderItemCreate(BaseModel):
     payment_method: Optional[str] = "COD"
     items: Optional[List[SingleOrderItemOut]] = None
 
+ALLOWED_INITIAL_OWNER_ORDER_STATUSES = ("Pending", "Confirmed", "In Production")
+
 class OrderCreateByOwner(BaseModel):
     customer_name: str
     customer_phone: Optional[str] = ""
@@ -140,6 +183,16 @@ class OrderCreateByOwner(BaseModel):
     unit_price: Optional[float] = 0.0
     status: Optional[str] = "Pending"
     payment_method: Optional[str] = "COD"
+
+    @field_validator("status")
+    @classmethod
+    def _validate_initial_status(cls, v):
+        clean = (v or "Pending").strip()
+        if clean not in ALLOWED_INITIAL_OWNER_ORDER_STATUSES:
+            raise ValueError(
+                f"Invalid initial order status '{clean}'. Allowed: {', '.join(ALLOWED_INITIAL_OWNER_ORDER_STATUSES)}."
+            )
+        return clean
 
 class OrderStatusUpdate(BaseModel):
     status: str
@@ -183,10 +236,25 @@ class ProductionCreate(BaseModel):
     expected_days: Optional[int] = 3
     notes: Optional[str] = ""
 
+# Statuses allowed on PATCH /api/owner/production/{prod_id}.
+# Order/production cancellation must go through order cancel/reject/archive endpoints atomically.
+SUPPORTED_PRODUCTION_STATUSES = ("Not Started", "In Progress", "Completed", "Delayed")
+
 class ProductionUpdate(BaseModel):
-    completed_quantity: Optional[int] = None
+    completed_quantity: Optional[int] = Field(None, ge=0, le=100_000)
     status: Optional[str] = None # Not Started, In Progress, Completed, Delayed
     notes: Optional[str] = None
+
+    @field_validator("status")
+    @classmethod
+    def _validate_production_status(cls, v):
+        if v is not None and v not in SUPPORTED_PRODUCTION_STATUSES:
+            if v == "Cancelled":
+                raise ValueError(
+                    "Production items cannot be cancelled directly; use the order cancel or reject endpoint instead."
+                )
+            raise ValueError(f"Invalid production status. Must be one of: {', '.join(SUPPORTED_PRODUCTION_STATUSES)}.")
+        return v
 
 class ProductionOut(BaseModel):
     id: int
@@ -246,8 +314,9 @@ class AvailablePartnersResponse(BaseModel):
     service_area_queried: Optional[str] = ""
 
 class DeliveryStatusUpdate(BaseModel):
-    status: str # Assigned, Accepted, Picked Up, Out for Delivery, Delivered, Rejected
+    status: str # Assigned, Accepted, Picked Up, Out for Delivery, Delivered
     notes: Optional[str] = ""
+    cod_collected: Optional[bool] = None
 
 class DeliveryOut(BaseModel):
     id: int

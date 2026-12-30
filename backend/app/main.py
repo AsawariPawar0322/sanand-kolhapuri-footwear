@@ -1,6 +1,9 @@
 import datetime
+import math
 import os
+from xml.sax.saxutils import escape as xml_escape
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -8,24 +11,25 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .config import settings
-from .database import engine, Base, SessionLocal, ensure_sqlite_schema
-from .seed_data import seed_database
-from .routers import auth_routes, owner_routes, customer_routes, delivery_routes, ai_routes, order_routes, payment_routes
+from .config import settings, validate_runtime_security
 
 # Refuse local SQLite fallback in staging or production so miswired DATABASE_URL fails loudly
 if (settings.is_production or settings.is_staging) and not settings.DATABASE_URL.strip().startswith(("postgresql://", "postgres://")):
     raise RuntimeError(
         f"Refusing to start in ENVIRONMENT={settings.ENVIRONMENT} without a PostgreSQL DATABASE_URL."
     )
+# Fail closed BEFORE initializing the database engine/driver when SECRET_KEY is missing, default, or insecure.
+validate_runtime_security(settings)
+
+from .database import engine, Base, SessionLocal, ensure_sqlite_schema
+from .seed_data import seed_database
+from .routers import auth_routes, owner_routes, customer_routes, delivery_routes, ai_routes, order_routes, payment_routes
 
 # Initialize schema automatically ONLY for local SQLite development/tests.
 # PostgreSQL databases (staging AND production) MUST be migrated via `alembic upgrade head` in a pre-deploy step.
 if settings.is_local_dev and settings.DATABASE_URL.startswith("sqlite"):
     Base.metadata.create_all(bind=engine)
     ensure_sqlite_schema()
-if (settings.is_production or settings.is_staging) and settings.uses_default_secret:
-    print(f"SECURITY WARNING: Default or short (<32 chars) SECRET_KEY is active in {settings.ENVIRONMENT}! Set a strong SECRET_KEY env var immediately.")
 if settings.is_staging and settings.razorpay_is_live_key:
     print("SECURITY WARNING: Live Razorpay key detected in staging! Online checkout is disabled until rzp_test_* keys are configured.")
 
@@ -102,6 +106,10 @@ app.include_router(delivery_routes.router, prefix=settings.API_V1_STR)
 app.include_router(payment_routes.router, prefix=settings.API_V1_STR)
 app.include_router(ai_routes.router, prefix=settings.API_V1_STR)
 
+def _normalized_site_url() -> str:
+    return (settings.SITE_URL or "").strip().rstrip("/")
+
+
 @app.get("/api/config/public")
 def public_config():
     """Public runtime configuration (safe to expose to browser; no secrets)."""
@@ -115,7 +123,7 @@ def public_config():
         "cod_enabled": settings.COD_ENABLED,
         "shipping_fee": settings.STANDARD_SHIPPING_FEE,
         "free_shipping_threshold": settings.FREE_SHIPPING_THRESHOLD,
-        "site_url": settings.SITE_URL,
+        "site_url": _normalized_site_url(),
         "contact_email": settings.CONTACT_EMAIL,
         "contact_phone": settings.CONTACT_PHONE,
         "workshop_address": settings.WORKSHOP_ADDRESS,
@@ -126,7 +134,7 @@ def public_config():
 def dynamic_sitemap(request: Request):
     """Serve valid absolute-URL XML sitemap generated from active database products."""
     from .models import Product
-    base = (settings.SITE_URL or str(request.base_url)).rstrip("/")
+    base = _normalized_site_url() or str(request.base_url).rstrip("/")
     urls = [
         (f"{base}/", "weekly", "1.0"),
         (f"{base}/policies.html", "monthly", "0.5"),
@@ -144,7 +152,7 @@ def dynamic_sitemap(request: Request):
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ]
     for loc, freq, prio in urls:
-        body.append(f"  <url><loc>{loc}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>")
+        body.append(f"  <url><loc>{xml_escape(loc)}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>")
     body.append("</urlset>")
     return Response(content="\n".join(body), media_type="application/xml")
 
@@ -199,17 +207,29 @@ frontend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if not os.path.exists(frontend_dir):
     frontend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
+def _make_json_safe(val):
+    if isinstance(val, float) and not math.isfinite(val):
+        return str(val)
+    if isinstance(val, Exception):
+        return str(val)
+    if isinstance(val, dict):
+        return {k: _make_json_safe(v) for k, v in val.items()}
+    if isinstance(val, (list, tuple)):
+        return [_make_json_safe(v) for v in val]
+    return val
+
+
 @app.exception_handler(RequestValidationError)
 async def sanitized_validation_exception_handler(request: Request, exc: RequestValidationError):
-    """Prevent echoing submitted passwords or sensitive credentials in 422 validation errors."""
+    """Prevent echoing submitted passwords/secrets and safely serialize custom errors or NaN/Infinity."""
     sanitized = []
     for err in exc.errors():
         item = dict(err)
         loc = [str(part).lower() for part in item.get("loc", ())]
         if any("password" in part or "secret" in part or "token" in part for part in loc):
             item.pop("input", None)
-        sanitized.append(item)
-    return JSONResponse(status_code=422, content={"detail": sanitized})
+        sanitized.append(_make_json_safe(item))
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(sanitized)})
 
 @app.exception_handler(StarletteHTTPException)
 async def custom_http_exception_handler(request: Request, exc: StarletteHTTPException):

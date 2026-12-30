@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
     DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{_DEFAULT_DB}")
     CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "")
+    # Enable only behind a verified reverse proxy AND list its exact IP/CIDR(s) in TRUSTED_PROXY_IPS.
+    TRUST_PROXY_HEADERS: bool = os.getenv("TRUST_PROXY_HEADERS", "false").lower() in ("1", "true", "yes")
+    TRUSTED_PROXY_IPS: str = os.getenv("TRUSTED_PROXY_IPS", "")
 
     # Payment Gateway (Razorpay) & COD settings
     RAZORPAY_KEY_ID: str = os.getenv("RAZORPAY_KEY_ID", "")
@@ -61,7 +64,37 @@ class Settings(BaseSettings):
 
     @property
     def uses_default_secret(self) -> bool:
-        return self.SECRET_KEY == _DEFAULT_SECRET_KEY or len(self.SECRET_KEY.strip()) < 32
+        import re
+
+        raw = (self.SECRET_KEY or "").strip()
+        if not raw or raw == _DEFAULT_SECRET_KEY or len(raw) < 32:
+            return True
+        lowered = raw.lower()
+        weak_words = {
+            "changeme",
+            "change-me",
+            "replace-me",
+            "your-secret-key",
+            "secret",
+            "default",
+            "password",
+            "example",
+        }
+        if lowered in weak_words:
+            return True
+        # Reject trivially low-entropy repeated-character keys without ever logging the value
+        if len(set(raw)) < 6:
+            return True
+        # Reject periodic/repeating short substrings (e.g. "abcdabcd..." or "changemechangeme...")
+        for period in range(1, min(16, len(raw) // 2 + 1)):
+            chunk = raw[:period]
+            if (chunk * (len(raw) // period + 1))[: len(raw)] == raw:
+                return True
+        # Reject strings made purely of repeated placeholder words + separators
+        tokens = [t for t in re.split(r"[^a-z0-9]+", lowered) if t]
+        if tokens and all(t in {"change", "me", "changeme", "secret", "key", "default", "replace", "example", "password", "your", "test"} for t in tokens):
+            return True
+        return False
 
     @property
     def cors_origins_list(self) -> List[str]:
@@ -92,5 +125,18 @@ class Settings(BaseSettings):
         if self.DEMO_MODE and self.is_local_dev:
             return "sandbox"
         return "disabled"
+
+
+def validate_runtime_security(cfg: Settings) -> None:
+    """
+    Fail closed in staging and production when SECRET_KEY is missing, default,
+    too short (<32 chars), or trivially weak. Never includes the secret value in errors.
+    """
+    if (cfg.is_production or cfg.is_staging) and cfg.uses_default_secret:
+        raise RuntimeError(
+            f"Refusing to start in ENVIRONMENT={cfg.ENVIRONMENT}: SECRET_KEY is missing, default, "
+            "shorter than 32 characters, or insecure. Set a strong random SECRET_KEY environment variable."
+        )
+
 
 settings = Settings()

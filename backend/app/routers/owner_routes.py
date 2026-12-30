@@ -7,7 +7,7 @@ import datetime
 import json
 
 from ..database import get_db, utcnow_naive
-from ..models import User, Product, InventoryItem, Order, ProductionItem, DeliveryItem, DeliveryPartnerProfile, CustomerProfile, Payment
+from ..models import User, Product, InventoryItem, Order, ProductionItem, DeliveryItem, DeliveryPartnerProfile, CustomerProfile, Payment, WishlistItem, ProductReview
 from ..schemas import (
     ProductCreate, ProductUpdate, ProductOut,
     InventoryCreate, InventoryUpdate, InventoryOut,
@@ -18,7 +18,13 @@ from ..schemas import (
 )
 from ..auth import require_roles, get_password_hash
 from ..order_service import create_direct_cod_order
-from ..order_utils import restore_stock_and_update_refund
+from ..order_utils import (
+    lock_order_with_payments,
+    lock_query,
+    restore_stock_and_update_refund,
+    sync_order_status_change,
+    validate_order_transition,
+)
 from ..delivery_service import (
     get_available_partners_service,
     assign_order_delivery_service,
@@ -85,9 +91,9 @@ def get_owner_dashboard(
         "pending_review_orders": pending_review_orders
     }
 
-def _restore_stock_and_flag_refund(db: Session, order: Order) -> None:
+def _restore_stock_and_flag_refund(db: Session, order: Order, locked_payments: Optional[List[Payment]] = None) -> None:
     """Delegate to centralized exact-once stock restoration & separate refund tracking helper."""
-    restore_stock_and_update_refund(db, order)
+    restore_stock_and_update_refund(db, order, locked_payments=locked_payments)
 
 # --- 2. Order Management ---
 @router.get("/orders", response_model=List[OrderOut])
@@ -137,62 +143,21 @@ def update_order_status(
     current_user: User = Depends(require_roles("OWNER")),
     db: Session = Depends(get_db)
 ):
-    order = db.query(Order).filter(Order.id == order_id).first()
-    if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
-
-    # If cancelled, close linked production/delivery records, restore stock & flag refund
-    was_cancelled = (order.status == "Cancelled")
-    order.status = status_in.status
-    order.updated_at = utcnow_naive()
-
-    status_desc = {
-        "Pending": "Awaiting Artisan Confirmation",
-        "Confirmed": "Confirmed by Artisan",
-        "In Production": "In Handcrafted Production",
-        "Ready for Dispatch": "Ready for Dispatch / Pickup",
-        "Assigned to Delivery": "Assigned to Delivery Fleet",
-        "Out for Delivery": "Out for Delivery",
-        "Delivered": "Delivered to Customer",
-        "Cancelled": "Cancelled by Workshop"
-    }
-    if status_in.status in status_desc:
-        order.delivery_status = status_desc[status_in.status]
-
-    # Workflow synchronization:
-    # If order moves to "In Production", auto-register on production workbench if not already present
-    if status_in.status == "In Production":
-        prod = db.query(ProductionItem).filter(ProductionItem.order_id == order.id).first()
-        if not prod:
-            new_prod = ProductionItem(
-                order_id=order.id,
-                product_name=order.product_name,
-                quantity=order.quantity,
-                completed_quantity=0,
-                leather_required=round(2.5 * order.quantity, 1),
-                sole_required=order.quantity,
-                thread_required=round(0.2 * order.quantity, 1),
-                status="In Progress",
-                notes="Initiated from Order management"
-            )
-            db.add(new_prod)
-
-    # If marked Delivered, update delivery status
-    if status_in.status == "Delivered" and order.delivery_item:
-        order.delivery_item.status = "Delivered"
-        order.delivery_item.delivered_at = utcnow_naive()
-
-    # If cancelled, close linked production and active delivery records so fleet stops fulfillment
-    if status_in.status == "Cancelled" and not was_cancelled:
-        _restore_stock_and_flag_refund(db, order)
-        if order.production_item and order.production_item.status != "Completed":
-            order.production_item.status = "Cancelled"
-        if order.delivery_item and order.delivery_item.status not in ["Delivered", "Rejected"]:
-            order.delivery_item.status = "Rejected"
-            order.delivery_item.rejection_reason = "Order cancelled by workshop"
-
-    db.commit()
-    db.refresh(order)
+    order, locked_payments = lock_order_with_payments(
+        db, order_id, lock_sibling_orders=(status_in.status or "").strip() == "Cancelled"
+    )
+    prev_status = order.status
+    sync_order_status_change(
+        db,
+        order,
+        status_in.status,
+        cancel_reason="Cancelled by Workshop",
+        production_note="Initiated from Order management",
+        locked_payments=locked_payments,
+    )
+    if order.status != prev_status:
+        db.commit()
+        db.refresh(order)
     return order
 
 @router.post("/orders/{order_id}/accept", response_model=OrderOut)
@@ -201,15 +166,9 @@ def accept_customer_order(
     current_user: User = Depends(require_roles("OWNER")),
     db: Session = Depends(get_db)
 ):
-    order = db.query(Order).filter(Order.id == order_id).first()
-    if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
+    order, _ = lock_order_with_payments(db, order_id)
 
-    if order.status in ["Delivered", "Cancelled"]:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Order #{order.order_number} cannot be accepted from status '{order.status}'"
-        )
+    validate_order_transition(order.status, "In Production")
 
     if order.payment_status in ["Pending", "Failed"]:
         raise HTTPException(
@@ -224,18 +183,22 @@ def accept_customer_order(
     # Automatically register into workbench queue with calculated Bill of Materials
     prod = db.query(ProductionItem).filter(ProductionItem.order_id == order.id).first()
     if not prod:
-        new_prod = ProductionItem(
-            order_id=order.id,
-            product_name=order.product_name,
-            quantity=order.quantity,
-            completed_quantity=0,
-            leather_required=round(2.5 * order.quantity, 1),
-            sole_required=order.quantity,
-            thread_required=round(0.2 * order.quantity, 1),
-            status="In Progress",
-            notes="Accepted by Bhanudas from Customer Order Stream"
-        )
-        db.add(new_prod)
+        try:
+            with db.begin_nested():
+                db.add(ProductionItem(
+                    order_id=order.id,
+                    product_name=order.product_name,
+                    quantity=order.quantity,
+                    completed_quantity=0,
+                    leather_required=round(2.5 * order.quantity, 1),
+                    sole_required=order.quantity,
+                    thread_required=round(0.2 * order.quantity, 1),
+                    status="In Progress",
+                    notes="Accepted by Bhanudas from Customer Order Stream"
+                ))
+                db.flush()
+        except IntegrityError:
+            pass  # Concurrent accept already created the unique ProductionItem
 
     db.commit()
     db.refresh(order)
@@ -247,9 +210,7 @@ def reject_customer_order(
     current_user: User = Depends(require_roles("OWNER")),
     db: Session = Depends(get_db)
 ):
-    order = db.query(Order).filter(Order.id == order_id).first()
-    if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
+    order, locked_payments = lock_order_with_payments(db, order_id, lock_sibling_orders=True)
 
     if order.status == "Delivered":
         raise HTTPException(
@@ -263,11 +224,11 @@ def reject_customer_order(
     order.status = "Cancelled"
     order.delivery_status = "Rejected by Workshop (Material Constraint / Capacity)"
     order.updated_at = utcnow_naive()
-    _restore_stock_and_flag_refund(db, order)
+    _restore_stock_and_flag_refund(db, order, locked_payments=locked_payments)
 
-    # If linked to production or delivery, mark Cancelled / Rejected
+    # If linked to production or delivery, preserve completed production history
     prod = db.query(ProductionItem).filter(ProductionItem.order_id == order.id).first()
-    if prod:
+    if prod and prod.status != "Completed":
         prod.status = "Cancelled"
     if order.delivery_item and order.delivery_item.status not in ["Delivered", "Rejected"]:
         order.delivery_item.status = "Rejected"
@@ -283,12 +244,46 @@ def delete_order(
     current_user: User = Depends(require_roles("OWNER")),
     db: Session = Depends(get_db)
 ):
-    order = db.query(Order).filter(Order.id == order_id).first()
-    if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
-    db.delete(order)
-    db.commit()
-    return {"message": f"Order #{order.order_number} deleted successfully"}
+    """
+    Safe archival / cancellation replacement for hard order deletion.
+    Never permanently deletes orders, linked payments, or audit history.
+    """
+    order, locked_payments = lock_order_with_payments(db, order_id, lock_sibling_orders=True)
+
+    if order.status == "Delivered":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Order #{order.order_number} has been delivered and cannot be deleted or archived via this endpoint.",
+        )
+
+    already_cancelled = (order.status == "Cancelled")
+    if not already_cancelled:
+        order.status = "Cancelled"
+        order.delivery_status = "Archived / Cancelled by Workshop"
+        order.updated_at = utcnow_naive()
+        _restore_stock_and_flag_refund(db, order, locked_payments=locked_payments)
+        if order.production_item and order.production_item.status != "Completed":
+            order.production_item.status = "Cancelled"
+        if order.delivery_item and order.delivery_item.status not in ["Delivered", "Rejected"]:
+            order.delivery_item.status = "Rejected"
+            order.delivery_item.rejection_reason = "Order archived / cancelled by workshop"
+        db.commit()
+        db.refresh(order)
+
+    return {
+        "message": (
+            f"Order #{order.order_number} is already cancelled and preserved for history."
+            if already_cancelled
+            else f"Order #{order.order_number} cancelled and archived safely (record preserved)."
+        ),
+        "archived": True,
+        "deleted": False,
+        "order_number": order.order_number,
+        "status": order.status,
+        "payment_status": order.payment_status,
+        "refund_status": getattr(order, "refund_status", "None") or "None",
+        "stock_restored": bool(getattr(order, "stock_restored", False)),
+    }
 
 # --- 3. Product Management ---
 @router.get("/products", response_model=List[ProductOut])
@@ -333,7 +328,13 @@ def update_product(
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
 
-    for field, val in prod_in.model_dump(exclude_unset=True).items():
+    updates = prod_in.model_dump(exclude_unset=True)
+    next_price = updates.get("price", product.price)
+    next_mrp = updates.get("mrp", product.mrp)
+    if next_mrp is not None and next_price is not None and next_mrp < next_price:
+        raise HTTPException(status_code=422, detail="MRP must be greater than or equal to selling price.")
+
+    for field, val in updates.items():
         setattr(product, field, val)
 
     db.commit()
@@ -346,12 +347,30 @@ def delete_product(
     current_user: User = Depends(require_roles("OWNER")),
     db: Session = Depends(get_db)
 ):
+    """Safely archive/deactivate a product instead of hard-deleting historical references."""
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
-    db.delete(product)
+
+    has_orders = db.query(Order).filter(Order.product_id == product.id).first() is not None
+    has_wishlist = db.query(WishlistItem).filter(WishlistItem.product_id == product.id).first() is not None
+    has_reviews = db.query(ProductReview).filter(ProductReview.product_id == product.id).first() is not None
+
+    # Archive/deactivate cleanly so orders, wishlists, and reviews stay intact on PostgreSQL & SQLite
+    product.is_active = False
     db.commit()
-    return {"message": "Product removed successfully"}
+    db.refresh(product)
+    return {
+        "message": (
+            "Product archived (deactivated) to preserve historical orders and references."
+            if (has_orders or has_wishlist or has_reviews)
+            else "Product archived (deactivated) safely."
+        ),
+        "archived": True,
+        "deleted": False,
+        "product_id": product.id,
+        "is_active": False,
+    }
 
 # --- 4. Inventory Management ---
 @router.get("/inventory", response_model=List[InventoryOut])
@@ -438,17 +457,80 @@ def update_production_item(
     current_user: User = Depends(require_roles("OWNER")),
     db: Session = Depends(get_db)
 ):
-    prod = db.query(ProductionItem).filter(ProductionItem.id == prod_id).first()
+    # Locate parent order ID first so locks follow canonical order: Payment -> Order -> ProductionItem
+    prod_meta = db.query(ProductionItem.id, ProductionItem.order_id).filter(ProductionItem.id == prod_id).first()
+    if not prod_meta:
+        raise HTTPException(status_code=404, detail="Production record not found")
+
+    order, _ = lock_order_with_payments(db, int(prod_meta[1]))
+    prod = lock_query(db.query(ProductionItem).filter(ProductionItem.id == prod_id), db).first()
     if not prod:
         raise HTTPException(status_code=404, detail="Production record not found")
+
+    # Terminal order states never permit production modifications
+    if order.status in ("Cancelled", "Delivered"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot modify production for Order #{order.order_number} in terminal status '{order.status}'.",
+        )
+
+    # Cancelled production records are completely immutable (even if incoming status is Cancelled/None)
+    if prod.status == "Cancelled":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cancelled production records are immutable and cannot be modified or reopened.",
+        )
+
+    # Completed production records are immutable; repeat Completed request is a true no-op
+    if prod.status == "Completed":
+        if prod_in.status == "Completed":
+            return prod
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Completed production records are immutable and cannot be edited or downgraded.",
+        )
+
+    # Explicit upper bound: completed_quantity can never exceed ordered production quantity
+    if prod_in.completed_quantity is not None and prod_in.completed_quantity > prod.quantity:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"completed_quantity ({prod_in.completed_quantity}) cannot exceed production quantity ({prod.quantity}).",
+        )
+
+    if prod_in.status == "Completed":
+        effective_qty = (
+            prod_in.completed_quantity
+            if prod_in.completed_quantity is not None
+            else (prod.completed_quantity or 0)
+        )
+        if effective_qty != prod.quantity:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Cannot mark production Completed when completed_quantity ({effective_qty}) "
+                    f"does not equal ordered quantity ({prod.quantity})."
+                ),
+            )
+        if order.payment_status in ("Pending", "Failed"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Order #{order.order_number} cannot complete production while payment status is '{order.payment_status}'.",
+            )
+        if order.status not in ("Pending", "Confirmed", "In Production"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot complete production for Order #{order.order_number} from status '{order.status}'.",
+            )
+        validate_order_transition(order.status, "Ready for Dispatch")
 
     if prod_in.completed_quantity is not None:
         prod.completed_quantity = prod_in.completed_quantity
     if prod_in.status is not None:
         prod.status = prod_in.status
-        if prod_in.status == "Completed" and prod.order:
-            prod.order.status = "Ready for Dispatch"
-            prod.order.delivery_status = "Ready for Delivery Assignment"
+        if prod_in.status == "Completed":
+            order.status = "Ready for Dispatch"
+            order.delivery_status = "Ready for Delivery Assignment"
+            order.updated_at = utcnow_naive()
     if prod_in.notes is not None:
         prod.notes = prod_in.notes
 

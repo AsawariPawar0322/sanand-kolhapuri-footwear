@@ -8,6 +8,13 @@ from ..models import User, DeliveryItem, Order
 from ..schemas import DeliveryStatusUpdate, DeliveryOut, DeliveryRejectRequest
 from ..auth import require_roles, check_delivery_ownership
 from ..delivery_service import reject_delivery_service
+from ..order_utils import (
+    confirm_cod_payment_collected,
+    lock_order_with_payments,
+    lock_query,
+    validate_delivery_transition,
+    validate_order_transition,
+)
 
 router = APIRouter(prefix="/delivery", tags=["Delivery Partner Portal"])
 
@@ -101,44 +108,86 @@ def update_delivery_status(
     db: Session = Depends(get_db)
 ):
     if order_id is not None:
-        delivery = db.query(DeliveryItem).filter(DeliveryItem.order_id == order_id).first()
+        meta = db.query(DeliveryItem.id, DeliveryItem.order_id).filter(DeliveryItem.order_id == order_id).first()
     else:
-        delivery = db.query(DeliveryItem).filter(DeliveryItem.id == delivery_id).first()
+        meta = db.query(DeliveryItem.id, DeliveryItem.order_id).filter(DeliveryItem.id == delivery_id).first()
 
+    if not meta:
+        raise HTTPException(status_code=404, detail="Delivery record not found")
+
+    deliv_id, linked_order_id = int(meta[0]), int(meta[1])
+    need_siblings = bool(status_in is not None and status_in.status == "Delivered" and status_in.cod_collected is True)
+    # Acquire canonical locks: Payment (id ASC) -> Order [+ siblings if COD collected] (id ASC) -> DeliveryItem
+    order, _ = lock_order_with_payments(db, linked_order_id, lock_sibling_orders=need_siblings)
+    delivery = lock_query(db.query(DeliveryItem).filter(DeliveryItem.id == deliv_id), db).first()
     if not delivery:
         raise HTTPException(status_code=404, detail="Delivery record not found")
 
     # Resource-level authorization: ensure this delivery is assigned to current delivery partner
     check_delivery_ownership(delivery, current_user)
 
-    valid_statuses = ["Assigned", "Accepted", "Picked Up", "Out for Delivery", "Delivered"]
-    if status_in.status not in valid_statuses:
-        raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {', '.join(valid_statuses)}")
+    if status_in is None:
+        raise HTTPException(status_code=400, detail="Missing delivery status payload.")
+
+    # Enforce explicit lifecycle state machine (prevents jumps, duplicate completion, and invalid states)
+    validate_delivery_transition(delivery.status, status_in.status)
+
+    # Guard EVERY delivery status update against cancelled orders and unpaid online orders
+    if order.status == "Cancelled":
+        raise HTTPException(status_code=400, detail="Cannot update delivery for a cancelled order.")
+    if order.status == "Delivered":
+        raise HTTPException(status_code=400, detail="Order is already delivered and cannot be modified.")
+    if order.payment_status in ("Pending", "Failed"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot progress delivery while order payment status is '{order.payment_status}'.",
+        )
+
+    # Validate corresponding Order transition before mutating either record
+    target_order_status = {
+        "Picked Up": "Assigned to Delivery",
+        "Out for Delivery": "Out for Delivery",
+        "Delivered": "Delivered",
+    }.get(status_in.status)
+    if status_in.status == "Accepted" and order.status not in ("Ready for Dispatch", "Assigned to Delivery"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Delivery cannot be accepted while order is in status '{order.status}'.",
+        )
+    if target_order_status is not None:
+        validate_order_transition(order.status, target_order_status)
 
     delivery.status = status_in.status
     if status_in.notes:
         delivery.notes = status_in.notes
 
-    # Synchronize timestamps and with Order
+    cod_collected = False
+    now = utcnow_naive()
+    # Synchronize timestamps and Order atomically
     if status_in.status == "Accepted":
-        delivery.accepted_at = utcnow_naive()
-        if delivery.order:
-            delivery.order.delivery_status = f"Accepted by {current_user.name}"
+        delivery.accepted_at = now
+        order.delivery_status = f"Accepted by {current_user.name}"
+        order.updated_at = now
     elif status_in.status == "Picked Up":
-        delivery.picked_up_at = utcnow_naive()
-        if delivery.order:
-            delivery.order.status = "Assigned to Delivery"
-            delivery.order.delivery_status = f"Picked Up from Workshop by {current_user.name}"
+        delivery.picked_up_at = now
+        order.status = "Assigned to Delivery"
+        order.delivery_status = f"Picked Up from Workshop by {current_user.name}"
+        order.updated_at = now
     elif status_in.status == "Out for Delivery":
-        if delivery.order:
-            delivery.order.status = "Out for Delivery"
-            delivery.order.delivery_status = f"Out for Delivery by {current_user.name}"
+        order.status = "Out for Delivery"
+        order.delivery_status = f"Out for Delivery by {current_user.name}"
+        order.updated_at = now
     elif status_in.status == "Delivered":
         delivery.status = "Delivered"
-        delivery.delivered_at = utcnow_naive()
-        if delivery.order:
-            delivery.order.status = "Delivered"
-            delivery.order.delivery_status = "Delivered to Customer"
+        if delivery.delivered_at is None:
+            delivery.delivered_at = now
+        order.status = "Delivered"
+        order.delivery_status = "Delivered to Customer"
+        order.updated_at = now
+        # IMPORTANT: Never auto-mark a COD order as collected simply because it is Delivered.
+        if order.payment_status == "COD" and status_in.cod_collected is True:
+            confirm_cod_payment_collected(db, order, locks_held=True)
+            cod_collected = True
 
     db.commit()
     db.refresh(delivery)
@@ -147,7 +196,57 @@ def update_delivery_status(
         "message": f"Delivery #{delivery.delivery_code} updated to '{delivery.status}'",
         "delivery_code": delivery.delivery_code,
         "status": delivery.status,
-        "order_status": delivery.order.status if delivery.order else ""
+        "order_status": order.status,
+        "payment_status": order.payment_status,
+        "cod_collected": cod_collected,
+    }
+
+
+# --- 3b. Explicit COD Cash Collection Confirmation ---
+@router.post("/orders/{order_id}/confirm-cod")
+@router.post("/{delivery_id}/confirm-cod")
+def confirm_cod_collection(
+    delivery_id: Optional[int] = None,
+    order_id: Optional[int] = None,
+    current_user: User = Depends(require_roles("DELIVERY_MAN", "OWNER")),
+    db: Session = Depends(get_db),
+):
+    """Explicitly record Cash on Delivery collection after ownership verification under canonical locks."""
+    if order_id is not None:
+        meta = db.query(DeliveryItem.id, DeliveryItem.order_id).filter(DeliveryItem.order_id == order_id).first()
+    else:
+        meta = db.query(DeliveryItem.id, DeliveryItem.order_id).filter(DeliveryItem.id == delivery_id).first()
+
+    if not meta:
+        raise HTTPException(status_code=404, detail="Delivery record not found")
+
+    deliv_id, linked_order_id = int(meta[0]), int(meta[1])
+    # Acquire canonical locks: Payment (id ASC) -> Order + siblings (id ASC) -> DeliveryItem
+    order, _ = lock_order_with_payments(db, linked_order_id, lock_sibling_orders=True)
+    delivery = lock_query(db.query(DeliveryItem).filter(DeliveryItem.id == deliv_id), db).first()
+    if not delivery:
+        raise HTTPException(status_code=404, detail="Delivery record not found")
+
+    check_delivery_ownership(delivery, current_user)
+    if delivery.status == "Rejected":
+        raise HTTPException(status_code=400, detail="Cannot confirm COD collection on a rejected delivery.")
+
+    result = confirm_cod_payment_collected(db, order, locks_held=True)
+    if not result.get("already_collected"):
+        db.commit()
+        db.refresh(order)
+
+    return {
+        "message": (
+            f"COD collection was already recorded for Order #{order.order_number}."
+            if result.get("already_collected")
+            else f"COD payment collected and recorded for Order #{order.order_number}."
+        ),
+        "delivery_code": delivery.delivery_code,
+        "order_number": order.order_number,
+        "payment_status": order.payment_status,
+        "cod_collected": True,
+        "already_collected": bool(result.get("already_collected")),
     }
 
 # --- 4. Reject Delivery Assignment (Reassignment Workflow) ---

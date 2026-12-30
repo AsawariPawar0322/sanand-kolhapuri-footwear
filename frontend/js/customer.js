@@ -288,10 +288,10 @@ function renderWishlist() {
             <article class="chappal-card">
                 <div class="chappal-img-box">
                     <img src="${p.image_url || 'assets/classic-kolhapuri.jpg'}" alt="${escapeHtml(p.name)}" loading="lazy">
-                    <span class="chappal-badge-overlay">${escapeHtml(p.category)}</span>
-                    <button type="button" class="wish-btn saved" title="Remove from wishlist" onclick="toggleWishlist(${p.product_id})">♥</button>
+                    <button type="button" class="wish-btn saved" aria-label="Remove ${escapeHtml(p.name)} from wishlist" title="Remove from wishlist" onclick="toggleWishlist(${p.product_id})">♥</button>
                 </div>
                 <div class="chappal-body">
+                    <div class="cust-card-cat">${escapeHtml(p.category)}</div>
                     <h3 class="chappal-title">${escapeHtml(p.name)}</h3>
                     <div class="chappal-material">${escapeHtml(p.material)}</div>
                     <div class="chappal-meta">
@@ -356,16 +356,16 @@ function renderCatalog(products) {
         card.innerHTML = `
             <div class="chappal-img-box">
                 <img src="${imgUrl}" alt="${escapeHtml(p.name)}" loading="lazy">
-                <span class="chappal-badge-overlay">${escapeHtml(p.category)}</span>
-                <button type="button" class="wish-btn ${isSaved ? 'saved' : ''}" title="${isSaved ? 'Remove from wishlist' : 'Save to wishlist'}" onclick="toggleWishlist(${p.id})">${isSaved ? '♥' : '♡'}</button>
+                <button type="button" class="wish-btn ${isSaved ? 'saved' : ''}" aria-label="${isSaved ? 'Remove from wishlist' : 'Save to wishlist'}: ${escapeHtml(p.name)}" aria-pressed="${isSaved ? 'true' : 'false'}" title="${isSaved ? 'Remove from wishlist' : 'Save to wishlist'}" onclick="toggleWishlist(${p.id})">${isSaved ? '♥' : '♡'}</button>
             </div>
             <div class="chappal-body">
+                <div class="cust-card-cat">${escapeHtml(p.category)}</div>
                 <div style="display:flex; align-items:baseline; gap:8px;">
                     <h3 class="chappal-title">${escapeHtml(p.name)}</h3>
                     ${ratingHtml}
                 </div>
                 <div class="chappal-material">${escapeHtml(p.material)}</div>
-                <p class="chappal-desc">${escapeHtml(p.description || "Authentic handcrafted Kolhapuri chappal.")}</p>
+                <p class="chappal-desc">${escapeHtml(p.description || "Authentic handcrafted Kolhapuri chappal.")}${(p.name || "").toLowerCase().includes("open toe") ? " Contemporary braided cross-strap silhouette." : ""}</p>
                 <div class="chappal-meta">
                     <span>
                         <span class="chappal-price">₹${Number(p.price).toLocaleString("en-IN")}</span>
@@ -375,7 +375,7 @@ function renderCatalog(products) {
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; font-weight:600; color:var(--text-muted); margin-bottom:6px;">
                     <span>Size (UK/IND)</span>
-                    <button type="button" onclick="openCustSizeChart()" style="background:none; border:none; color:var(--primary); font-weight:600; cursor:pointer; text-decoration:underline; padding:0;">Size Guide</button>
+                    <button type="button" class="cust-size-guide-btn" onclick="openCustSizeChart()">Size Guide</button>
                 </div>
                 <div class="size-selector" id="sizeSelector_${p.id}">
                     ${sizes.map(s => `
@@ -564,7 +564,7 @@ function renderCartModalItems() {
                 <span style="font-weight:700; min-width:22px; text-align:center;">${item.quantity}</span>
                 <button type="button" class="btn-action" aria-label="Increase quantity of ${escapeHtml(item.productName)}" onclick="changeCartQty(${idx}, 1)">+</button>
                 <span style="font-weight:700; min-width:70px; text-align:right; color:var(--espresso);">₹${Number(item.price * item.quantity).toLocaleString("en-IN")}</span>
-                <button type="button" style="background:none; border:none; color:var(--status-canc-text); cursor:pointer; font-size:18px; width:28px; height:28px;" aria-label="Remove ${escapeHtml(item.productName)}" title="Remove" onclick="removeCartItem(${idx})">&times;</button>
+                <button type="button" class="cart-remove-btn" aria-label="Remove ${escapeHtml(item.productName)}" title="Remove" onclick="removeCartItem(${idx})">&times;</button>
             </div>
         </div>`;
     }).join("");

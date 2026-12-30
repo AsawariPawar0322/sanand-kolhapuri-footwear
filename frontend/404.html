@@ -5,28 +5,41 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#30231D">
+    <meta name="theme-color" content="#1E1511">
     <title>Page Not Found — Sanand Kolhapuri Footwear</title>
     <link rel="icon" type="image/svg+xml" href="/assets/logo-sanand-icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap">
     <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/storefront-chrome.css">
 </head>
 
-<body>
-    <header>
-        <div class="brand-wrapper">
-            <a href="/index.html" style="display:flex; align-items:center; text-decoration:none;">
-                <img src="/assets/logo-sanand.svg" alt="Sanand Kolhapuri Footwear" style="height:46px; width:auto; display:block;">
+<body class="sf-subpage">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <header class="sf-nav">
+        <div class="sf-nav-inner">
+            <a href="/index.html" class="sf-brand" aria-label="Sanand Kolhapuri Footwear Home">
+                <img src="/assets/wordmark-sanand.svg" alt="Sanand Kolhapuri Footwear">
             </a>
+            <nav class="sf-nav-links" aria-label="Primary navigation">
+                <a href="/index.html#collection">Collection</a>
+                <a href="/index.html#craft">Our Craft</a>
+                <a href="/policies.html#care">Care Guide</a>
+                <a href="/policies.html#contact">Contact</a>
+            </nav>
+            <div class="sf-nav-actions">
+                <a href="/index.html#collection" class="sf-btn sf-btn-primary">Shop Collection</a>
+            </div>
         </div>
-        <a href="/index.html#wall" class="btn btn-primary" style="padding:7px 16px; font-size:12.5px;">Browse Collection</a>
     </header>
 
-    <main style="flex:1; display:flex; align-items:center; justify-content:center; padding:48px 20px;">
-        <div class="card" style="max-width:520px; width:100%; text-align:center; padding:44px 32px; border:1px solid var(--brass); border-top:3px solid var(--espresso);">
-            <div style="font-family:var(--font-display); font-size:84px; line-height:0.95; color:var(--leather); margin-bottom:10px;">404</div>
-            <h1 style="font-size:32px; margin:0 0 10px 0;">This Pair Isn't Here</h1>
-            <p style="font-size:14.5px; color:var(--text-muted); line-height:1.65; margin:0 0 24px 0;">
-                The page you requested may have moved or no longer exists. Explore our handcrafted Kolhapuri collection or return to your account.
+    <main id="main-content" style="flex:1; display:flex; align-items:center; justify-content:center; padding:56px 20px;">
+        <div class="card" style="max-width:520px; width:100%; text-align:center; padding:48px 32px; border:1px solid var(--border-card); border-top:3px solid var(--espresso);">
+            <div style="font-family:var(--font-display); font-size:78px; font-weight:500; line-height:1; color:var(--leather); margin-bottom:12px;">404</div>
+            <h1 style="font-size:30px; margin:0 0 10px 0;">Page Not Found</h1>
+            <p style="font-size:14.5px; color:var(--text-muted); line-height:1.65; margin:0 0 26px 0;">
+                The page you requested may have moved or no longer exists. Browse our handcrafted Kolhapuri collection or return to your account.
             </p>
             <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
                 <a href="/index.html" class="btn btn-dark">Back to Storefront</a>
@@ -35,10 +48,16 @@
         </div>
     </main>
 
-    <footer class="site-footer">
-        <div class="site-footer-inner">
-            <span>&copy; 2026 Sanand Kolhapuri Footwear &middot; Kolhapur, Maharashtra</span>
-            <a href="/policies.html#contact">Contact Workshop</a>
+    <footer class="sf-footer">
+        <div class="sf-footer-inner">
+            <div class="sf-footer-bottom" style="padding-top:0;">
+                <span>&copy; 2026 Sanand Kolhapuri Footwear &middot; Kolhapur, Maharashtra</span>
+                <div class="sf-staff-links">
+                    <a href="/policies.html#shipping">Shipping</a>
+                    <a href="/policies.html#refunds">Returns</a>
+                    <a href="/policies.html#contact">Contact Workshop</a>
+                </div>
+            </div>
         </div>
     </footer>
 </body>

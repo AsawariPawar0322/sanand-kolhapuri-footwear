@@ -7,7 +7,7 @@ from ..models import User, Order, ProductionItem, DeliveryItem
 from ..schemas import OrderItemCreate, OrderStatusUpdate, OrderOut
 from ..auth import get_current_user, require_roles, check_order_ownership
 from ..order_service import create_direct_cod_order
-from ..order_utils import restore_stock_and_update_refund
+from ..order_utils import lock_order_with_payments, sync_order_status_change
 
 router = APIRouter(prefix="/orders", tags=["Centralized Orders"])
 
@@ -126,64 +126,24 @@ def update_order_status_central(
     db: Session = Depends(get_db)
 ):
     """
-    Owner updates order status, synchronizing production and delivery items.
+    Owner updates order status under canonical row locks, synchronizing production and delivery items.
     """
-    query = db.query(Order)
+    need_siblings = ((status_in.status or "").strip() == "Cancelled")
     if order_identifier.isdigit():
-        order = query.filter(Order.id == int(order_identifier)).first()
+        order, locked_payments = lock_order_with_payments(db, int(order_identifier), lock_sibling_orders=need_siblings)
     else:
-        order = query.filter(Order.order_number == order_identifier).first()
+        order, locked_payments = lock_order_with_payments(db, order_number=order_identifier, lock_sibling_orders=need_siblings)
 
-    if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
-
-    was_cancelled = (order.status == "Cancelled")
-    order.status = status_in.status
-    order.updated_at = utcnow_naive()
-
-    # Synchronize delivery status description
-    status_desc = {
-        "Pending": "Awaiting Artisan Confirmation",
-        "Confirmed": "Confirmed by Artisan",
-        "In Production": "In Handcrafted Production",
-        "Ready for Dispatch": "Ready for Dispatch / Pickup",
-        "Assigned to Delivery": "Assigned to Delivery Fleet",
-        "Out for Delivery": "Out for Delivery",
-        "Delivered": "Delivered to Customer",
-        "Cancelled": "Cancelled by Workshop"
-    }
-    if status_in.status in status_desc:
-        order.delivery_status = status_desc[status_in.status]
-
-    # If status becomes In Production, register on workbench queue
-    if status_in.status == "In Production":
-        prod = db.query(ProductionItem).filter(ProductionItem.order_id == order.id).first()
-        if not prod:
-            new_prod = ProductionItem(
-                order_id=order.id,
-                product_name=order.product_name,
-                quantity=order.quantity,
-                completed_quantity=0,
-                leather_required=round(2.5 * order.quantity, 1),
-                sole_required=order.quantity,
-                thread_required=round(0.2 * order.quantity, 1),
-                status="In Progress",
-                notes="Central Order Flow update"
-            )
-            db.add(new_prod)
-
-    if status_in.status == "Delivered" and order.delivery_item:
-        order.delivery_item.status = "Delivered"
-        order.delivery_item.delivered_at = utcnow_naive()
-
-    if status_in.status == "Cancelled" and not was_cancelled:
-        restore_stock_and_update_refund(db, order, reason="Cancelled by Workshop")
-        if order.production_item and order.production_item.status != "Completed":
-            order.production_item.status = "Cancelled"
-        if order.delivery_item and order.delivery_item.status not in ["Delivered", "Rejected"]:
-            order.delivery_item.status = "Rejected"
-            order.delivery_item.rejection_reason = "Order cancelled by workshop"
-
-    db.commit()
-    db.refresh(order)
+    prev_status = order.status
+    sync_order_status_change(
+        db,
+        order,
+        status_in.status,
+        cancel_reason="Cancelled by Workshop",
+        production_note="Central Order Flow update",
+        locked_payments=locked_payments,
+    )
+    if order.status != prev_status:
+        db.commit()
+        db.refresh(order)
     return order

@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from .database import utcnow_naive
 from .models import Order, OrderIdempotency, Payment, ProductionItem, Product, User
 from .order_utils import (
+    ALLOWED_INITIAL_OWNER_ORDER_STATUSES,
     atomic_reserve_stock,
     generate_unique_order_number,
     validate_payment_method,
@@ -343,6 +344,11 @@ def create_direct_cod_order(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Online payments must be initiated through POST /api/payments/create-order so payment verification is attached.",
+            )
+        if route == "owner_orders" and status_val not in ALLOWED_INITIAL_OWNER_ORDER_STATUSES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid initial order status '{status_val}'. Allowed: {', '.join(ALLOWED_INITIAL_OWNER_ORDER_STATUSES)}.",
             )
 
         prod = None
